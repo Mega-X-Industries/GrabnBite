@@ -234,7 +234,9 @@ export default function RestaurantApplicationEditScreen() {
           registeredBusinessName: result.registeredBusinessName ?? "",
           cipcRegistrationNumber: result.cipcRegistrationNumber ?? "",
           restaurantCategory: result.restaurantCategory ?? "",
-          physicalAddress: result.physicalAddress ?? "",
+          physicalAddress: result.physicalAddress?.includes(",")
+            ? result.physicalAddress
+            : [result.physicalAddress, result.city].filter(Boolean).join(", "),
           city: result.city ?? "",
           latitude: result.latitude ?? null,
           longitude: result.longitude ?? null,
@@ -537,9 +539,14 @@ export default function RestaurantApplicationEditScreen() {
             <Text style={styles.sectionTitle}>Restaurant address & location</Text>
             <AddressAutocomplete
               address={form.physicalAddress}
-              onAddressChange={(physicalAddress) =>
-                setForm((current) => ({ ...current, physicalAddress, city: "", latitude: null, longitude: null }))
-              }
+              onAddressChange={(physicalAddress) => {
+                const parts = physicalAddress.split(",").map((part) => part.trim()).filter(Boolean);
+                const locationParts = parts.slice(1).filter((part) => part.toLowerCase() !== "south africa");
+                const city = locationParts.length >= 2
+                  ? locationParts[locationParts.length - 1]
+                  : locationParts[0] ?? "";
+                setForm((current) => ({ ...current, physicalAddress, city, latitude: null, longitude: null }));
+              }}
               onSelect={({ address, city, latitude, longitude }) =>
                 setForm((current) => ({
                   ...current,
