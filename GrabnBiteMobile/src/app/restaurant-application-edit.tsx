@@ -417,7 +417,7 @@ export default function RestaurantApplicationEditScreen() {
           <Pressable onPress={() => router.replace("/restaurant-profile")}>
             <Text style={styles.backText}>‹  Applications</Text>
           </Pressable>
-          <Pressable onPress={() => void handleCancel} accessibilityRole="button">
+          <Pressable onPress={() => void handleCancel()} accessibilityRole="button">
             <Text style={styles.cancelText}>Cancel</Text>
           </Pressable>
         </View>
