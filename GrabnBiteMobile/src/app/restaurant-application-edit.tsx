@@ -890,7 +890,23 @@ export default function RestaurantApplicationEditScreen() {
             <Text style={styles.helper}>Your changes are saved automatically when you continue to the next section. You can leave and return to this draft later.</Text>
           </>
         ) : (
-          <Text style={styles.helper}>This application has been submitted and is read-only while it is under review.</Text>
+          <View style={styles.readOnlyActions}>
+            <Text style={styles.helper}>
+              Your application has been submitted and is awaiting review. You can leave this page; your submission will remain saved. You cannot edit it unless the review team requests changes.
+            </Text>
+            <Pressable
+              style={styles.nextStepButton}
+              onPress={() => router.replace("/restaurant-profile")}
+            >
+              <Text style={styles.saveText}>Back to applications</Text>
+            </Pressable>
+            <Pressable
+              style={styles.secondaryStepButton}
+              onPress={() => router.replace("/restaurant-dashboard")}
+            >
+              <Text style={styles.secondaryStepText}>Go to restaurant dashboard</Text>
+            </Pressable>
+          </View>
         )}
       </ScrollView>
     </View>
@@ -971,6 +987,7 @@ const styles = StyleSheet.create({
   progressTrack: { height: 5, backgroundColor: "#E2E8F0", borderRadius: 5, overflow: "hidden", marginTop: 8 },
   progressFill: { height: 5, backgroundColor: "#F97316", borderRadius: 5 },
   stepNavigation: { marginTop: 20, gap: 10 },
+  readOnlyActions: { marginTop: 16, gap: 10 },
   secondaryStepButton: { minHeight: 48, borderWidth: 1, borderColor: "#CBD5E1", backgroundColor: "#FFFFFF", borderRadius: 10, alignItems: "center", justifyContent: "center" },
   secondaryStepText: { color: "#334155", fontSize: 15, fontWeight: "800" },
   nextStepButton: { minHeight: 50, backgroundColor: "#0F766E", borderRadius: 10, alignItems: "center", justifyContent: "center" },
