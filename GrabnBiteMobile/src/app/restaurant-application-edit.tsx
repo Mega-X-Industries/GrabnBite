@@ -532,6 +532,14 @@ export default function RestaurantApplicationEditScreen() {
                 ? `Selected location: ${form.latitude.toFixed(6)}, ${form.longitude.toFixed(6)}`
                 : "No map location selected. You can leave this blank."}
             </Text>
+            {form.latitude !== null && form.longitude !== null ? (
+              <Pressable
+                onPress={() => setForm((current) => ({ ...current, latitude: null, longitude: null }))}
+                accessibilityRole="button"
+              >
+                <Text style={styles.clearLocationText}>Clear selected location</Text>
+              </Pressable>
+            ) : null}
           </View>
         )}
 
@@ -1069,6 +1077,7 @@ const styles = StyleSheet.create({
   helper: { color: "#64748B", fontSize: 12, lineHeight: 18, marginTop: 18 },
   mapHelper: { color: "#64748B", fontSize: 12, lineHeight: 18, marginBottom: 10 },
   coordinateText: { color: "#64748B", fontSize: 11, marginTop: 8 },
+  clearLocationText: { color: "#C2410C", fontSize: 12, fontWeight: "700", marginTop: 8, marginBottom: 6 },
   saveButton: { minHeight: 50, backgroundColor: "#F97316", borderRadius: 10, alignItems: "center", justifyContent: "center", marginTop: 18 },
   submitButton: { minHeight: 50, backgroundColor: "#0F766E", borderRadius: 10, alignItems: "center", justifyContent: "center", marginTop: 12 },
   saveText: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },
