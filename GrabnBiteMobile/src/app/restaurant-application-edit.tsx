@@ -433,9 +433,20 @@ export default function RestaurantApplicationEditScreen() {
             <Pressable onPress={() => router.replace("/restaurant-profile")}>
               <Text style={styles.backText}>‹  Applications</Text>
             </Pressable>
-            <Pressable onPress={() => void handleCancel()} accessibilityRole="button">
-              <Text style={styles.cancelText}>Cancel</Text>
-            </Pressable>
+            {(application?.status === "Draft" || application?.status === "DocumentsRequired") ? (
+              <Pressable onPress={() => void handleCancel()} accessibilityRole="button">
+                <Text style={styles.cancelText}>Cancel</Text>
+              </Pressable>
+            ) : (
+              <Pressable
+                style={styles.headerLoginButton}
+                onPress={() => void handleCancel()}
+                accessibilityRole="button"
+                accessibilityLabel="Log out and return to login"
+              >
+                <Text style={styles.headerLoginButtonText}>Back to login</Text>
+              </Pressable>
+            )}
           </View>
           <Text style={styles.title}>Restaurant application</Text>
           <Text style={styles.status}>Status: {application?.status ?? "Unknown"}</Text>
@@ -975,6 +986,8 @@ const styles = StyleSheet.create({
   content: { width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 20, paddingTop: 24, paddingBottom: 50 },
   pageHeader: { backgroundColor: "#FFFFFF", paddingBottom: 18 },
   headerTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
+  headerLoginButton: { minHeight: 42, paddingHorizontal: 16, backgroundColor: "#0F766E", borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  headerLoginButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
   backText: { color: "#C2410C", fontSize: 14, fontWeight: "700" },
   cancelText: { color: "#B91C1C", fontSize: 14, fontWeight: "700", paddingVertical: 8, paddingHorizontal: 4 },
   title: { color: "#071B2C", fontSize: 25, fontWeight: "800" },
