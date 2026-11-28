@@ -411,8 +411,7 @@ export default function RestaurantApplicationEditScreen() {
         <Text style={styles.stepProgress}>Step {currentStep + 1} of 8 · {applicationStepTitles[currentStep]}</Text>
         <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${((currentStep + 1) / 8) * 100}%` }]} /></View>
         <Text style={styles.helper}>
-          Complete any sections you can. All fields and supporting documents are optional when you submit.
-          Our team may request additional information during the review process.
+          Complete what you can. All fields and documents are optional.
         </Text>
       </View>
 
