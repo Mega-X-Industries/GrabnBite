@@ -89,15 +89,11 @@ export default function RestaurantMenuScreen() {
 
       const [items, categoryData] = await Promise.all([
         getRestaurantMenu(restaurant.restaurantId),
-        getMenuCategories(),
+        getMenuCategories(restaurant.restaurantId),
       ]);
 
       setMenuItems(items);
-      setCategories(
-        categoryData.filter(
-          (category) => category.restaurantId === restaurant.restaurantId,
-        ),
-      );
+      setCategories(categoryData);
     } catch (err) {
       logAppError("Restaurant menu operation", err);
       showError(getUserFacingError(err, { title: "We couldn't complete this action", message: "Unable to load menu.", actionLabel: "Try again" }));
