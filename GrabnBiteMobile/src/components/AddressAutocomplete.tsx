@@ -84,8 +84,15 @@ function matchesRequestedArea(locationTerms: string[], feature: PhotonFeature): 
   const requestedSuburbs = locationTerms.slice(0, -1);
   const knownSuburbFields = [p.suburb, p.neighbourhood].filter(Boolean);
   const suburbMatches = requestedSuburbs.every((term) => {
-    if (!knownSuburbFields.length) return true;
     const wanted = normalize(term);
+    if (
+      wanted.includes("gqeberha") ||
+      wanted.includes("port elizabeth") ||
+      wanted.includes("nelson mandela bay")
+    ) {
+      return matchesLocationTerm(term, feature);
+    }
+    if (!knownSuburbFields.length) return true;
     return knownSuburbFields.some((value) => normalize(value).includes(wanted)) ||
       candidate.includes(wanted);
   });
