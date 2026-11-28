@@ -60,6 +60,17 @@ type DraftForm = {
   }[];
 };
 
+const applicationStepTitles = [
+  "Restaurant information",
+  "Contact information",
+  "Restaurant address & location",
+  "Banking details",
+  "Business documents",
+  "Operating hours",
+  "Delivery & preparation",
+  "Declaration & agreement",
+];
+
 const dayOfWeekToNumber: Record<string, number> = {
   Sunday: 0,
   Monday: 1,
@@ -397,7 +408,7 @@ export default function RestaurantApplicationEditScreen() {
           Reference: {application?.applicationReference ?? "Unavailable"}
         </Text>
         <Text style={styles.status}>Status: {application?.status ?? "Unknown"}</Text>
-        <Text style={styles.stepProgress}>Step {currentStep + 1} of 8 · {headings[currentStep]}</Text>
+        <Text style={styles.stepProgress}>Step {currentStep + 1} of 8 · {applicationStepTitles[currentStep]}</Text>
         <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${((currentStep + 1) / 8) * 100}%` }]} /></View>
         <Text style={styles.helper}>
           Complete any sections you can. All fields and supporting documents are optional when you submit.
