@@ -38,6 +38,7 @@ type DraftForm = {
   cipcRegistrationNumber: string;
   restaurantCategory: string;
   physicalAddress: string;
+  streetNumber: string;
   city: string;
   latitude: number | null;
   longitude: number | null;
@@ -97,6 +98,7 @@ const normalizeTimeOnly = (value: string | null): string | null => {
 
 
 function buildDraftPayload(form: DraftForm): SaveRestaurantApplicationDraft {
+  const completePhysicalAddress = [form.streetNumber.trim(), form.physicalAddress.trim()].filter(Boolean).join(" ");
   const preparationTime = form.averagePreparationTimeMinutes.trim()
     ? Number(form.averagePreparationTimeMinutes)
     : null;
@@ -109,7 +111,7 @@ function buildDraftPayload(form: DraftForm): SaveRestaurantApplicationDraft {
     registeredBusinessName: form.registeredBusinessName,
     cipcRegistrationNumber: form.cipcRegistrationNumber,
     restaurantCategory: form.restaurantCategory,
-    physicalAddress: form.physicalAddress,
+    physicalAddress: completePhysicalAddress,
     city: form.city,
     latitude: form.latitude,
     longitude: form.longitude,
@@ -143,6 +145,7 @@ const emptyForm: DraftForm = {
   cipcRegistrationNumber: "",
   restaurantCategory: "",
   physicalAddress: "",
+  streetNumber: "",
   city: "",
   latitude: null,
   longitude: null,
@@ -224,12 +227,15 @@ export default function RestaurantApplicationEditScreen() {
       .then((result) => {
         if (!active) return;
         setApplication(result);
+        const savedAddress = result.physicalAddress ?? "";
+        const streetNumberMatch = savedAddress.match(/^([0-9]+[A-Za-z]?(?:\s*\/\s*[0-9]+[A-Za-z]?)?)\s+(.+)$/);
         setForm({
           tradingName: result.tradingName ?? "",
           registeredBusinessName: result.registeredBusinessName ?? "",
           cipcRegistrationNumber: result.cipcRegistrationNumber ?? "",
           restaurantCategory: result.restaurantCategory ?? "",
-          physicalAddress: result.physicalAddress ?? "",
+          physicalAddress: streetNumberMatch ? streetNumberMatch[2] : savedAddress,
+          streetNumber: streetNumberMatch ? streetNumberMatch[1] : "",
           city: result.city ?? "",
           latitude: result.latitude ?? null,
           longitude: result.longitude ?? null,
@@ -291,6 +297,10 @@ export default function RestaurantApplicationEditScreen() {
 
   const handleContinue = async () => {
     if (!token || !application || saving || submitting) return;
+    if (currentStep === 3 && !form.streetNumber.trim()) {
+      setError("Enter the street or building number before continuing.");
+      return;
+    }
 
     try {
       setSaving(true);
@@ -315,6 +325,11 @@ export default function RestaurantApplicationEditScreen() {
 
   const handleSave = async () => {
     if (!token || !application) return;
+    if (!form.streetNumber.trim()) {
+      setError("Enter the street or building number before saving your application.");
+      setCurrentStep(3);
+      return;
+    }
 
     const preparationTime = form.averagePreparationTimeMinutes.trim()
       ? Number(form.averagePreparationTimeMinutes)
@@ -354,6 +369,11 @@ export default function RestaurantApplicationEditScreen() {
 
   const handleSubmit = async () => {
     if (!token || !application) return;
+    if (!form.streetNumber.trim()) {
+      setError("Enter the street or building number before submitting your application.");
+      setCurrentStep(3);
+      return;
+    }
 
     const preparationTime = form.averagePreparationTimeMinutes.trim()
       ? Number(form.averagePreparationTimeMinutes)
@@ -517,6 +537,10 @@ export default function RestaurantApplicationEditScreen() {
           <View>
             <Text style={styles.sectionTitle}>Restaurant address & location</Text>
             <AddressAutocomplete
+              streetNumber={form.streetNumber}
+              onStreetNumberChange={(streetNumber) =>
+                setForm((current) => ({ ...current, streetNumber, latitude: null, longitude: null }))
+              }
               address={form.physicalAddress}
               city={form.city}
               onAddressChange={(physicalAddress) =>
@@ -525,9 +549,10 @@ export default function RestaurantApplicationEditScreen() {
               onCityChange={(city) =>
                 setForm((current) => ({ ...current, city, latitude: null, longitude: null }))
               }
-              onSelect={({ address, city, latitude, longitude }) =>
+              onSelect={({ streetNumber, address, city, latitude, longitude }) =>
                 setForm((current) => ({
                   ...current,
+                  streetNumber,
                   physicalAddress: address,
                   city,
                   latitude,
