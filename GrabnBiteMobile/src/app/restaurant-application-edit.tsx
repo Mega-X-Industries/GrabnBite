@@ -892,19 +892,15 @@ export default function RestaurantApplicationEditScreen() {
         ) : (
           <View style={styles.readOnlyActions}>
             <Text style={styles.helper}>
-              Your application has been submitted and is awaiting review. You can leave this page; your submission will remain saved. You cannot edit it unless the review team requests changes.
+              Your application has been submitted and is awaiting review. You can leave this page at any time. Your submission will remain saved, and leaving will not cancel your application.
             </Text>
             <Pressable
               style={styles.nextStepButton}
-              onPress={() => router.replace("/restaurant-profile")}
+              onPress={() => void handleCancel()}
+              accessibilityRole="button"
+              accessibilityLabel="Log out and return to login"
             >
-              <Text style={styles.saveText}>Back to applications</Text>
-            </Pressable>
-            <Pressable
-              style={styles.secondaryStepButton}
-              onPress={() => router.replace("/restaurant-dashboard")}
-            >
-              <Text style={styles.secondaryStepText}>Go to restaurant dashboard</Text>
+              <Text style={styles.saveText}>Back to login</Text>
             </Pressable>
           </View>
         )}
