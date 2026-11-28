@@ -15,6 +15,7 @@ import {
 
 import { useAuth } from "../context/authContext";
 import LocationPicker from "../components/LocationPicker";
+import AddressAutocomplete from "../components/AddressAutocomplete";
 import { useErrorFeedback } from "../context/ErrorFeedbackContext";
 import { getUserFacingError, logAppError } from "../services/errorHandler";
 import {
@@ -195,6 +196,7 @@ export default function RestaurantApplicationEditScreen() {
   });
   const [error, setError] = useState("");
   const [currentStep, setCurrentStep] = useState(0);
+  const [showLocationMap, setShowLocationMap] = useState(false);
 
   const handleCancel = async () => {
     try {
@@ -514,19 +516,48 @@ export default function RestaurantApplicationEditScreen() {
         {currentStep === 3 && (
           <View>
             <Text style={styles.sectionTitle}>Restaurant address & location</Text>
-            <Field label="Physical address" value={form.physicalAddress} onChangeText={(value) => update("physicalAddress", value)} />
-            <Field label="City" value={form.city} onChangeText={(value) => update("city", value)} />
-            <Text style={styles.label}>Pin your restaurant on the map</Text>
-            <Text style={styles.mapHelper}>
-              Use the map to find the restaurant, zoom in, then tap to place the pin. Drag the pin to adjust its position. Enter the street address above.
-            </Text>
-            <LocationPicker
-              latitude={form.latitude}
-              longitude={form.longitude}
-              onLocationChange={(latitude, longitude) =>
-                setForm((current) => ({ ...current, latitude, longitude }))
+            <AddressAutocomplete
+              address={form.physicalAddress}
+              city={form.city}
+              onAddressChange={(physicalAddress) =>
+                setForm((current) => ({ ...current, physicalAddress, latitude: null, longitude: null }))
+              }
+              onCityChange={(city) =>
+                setForm((current) => ({ ...current, city, latitude: null, longitude: null }))
+              }
+              onSelect={({ address, city, latitude, longitude }) =>
+                setForm((current) => ({
+                  ...current,
+                  physicalAddress: address,
+                  city,
+                  latitude,
+                  longitude,
+                }))
               }
             />
+            <Pressable
+              onPress={() => setShowLocationMap((visible) => !visible)}
+              accessibilityRole="button"
+              style={styles.mapToggle}
+            >
+              <Text style={styles.mapToggleText}>
+                {showLocationMap ? "Hide map" : "Verify location on map (optional)"}
+              </Text>
+            </Pressable>
+            {showLocationMap ? (
+              <>
+                <Text style={styles.mapHelper}>
+                  Your selected address is shown on the map. You can adjust the pin if needed.
+                </Text>
+                <LocationPicker
+                  latitude={form.latitude}
+                  longitude={form.longitude}
+                  onLocationChange={(latitude, longitude) =>
+                    setForm((current) => ({ ...current, latitude, longitude }))
+                  }
+                />
+              </>
+            ) : null}
             <Text style={styles.coordinateText}>
               {form.latitude !== null && form.longitude !== null
                 ? `Selected location: ${form.latitude.toFixed(6)}, ${form.longitude.toFixed(6)}`
@@ -1076,6 +1107,8 @@ const styles = StyleSheet.create({
   error: { color: "#B91C1C", backgroundColor: "#FEE2E2", borderRadius: 9, padding: 12, marginBottom: 14 },
   helper: { color: "#64748B", fontSize: 12, lineHeight: 18, marginTop: 18 },
   mapHelper: { color: "#64748B", fontSize: 12, lineHeight: 18, marginBottom: 10 },
+  mapToggle: { minHeight: 44, borderWidth: 1, borderColor: "#CBD5E1", borderRadius: 9, alignItems: "center", justifyContent: "center", marginTop: 4, marginBottom: 10, paddingHorizontal: 12 },
+  mapToggleText: { color: "#C2410C", fontSize: 13, fontWeight: "700" },
   coordinateText: { color: "#64748B", fontSize: 11, marginTop: 8 },
   clearLocationText: { color: "#C2410C", fontSize: 12, fontWeight: "700", marginTop: 8, marginBottom: 6 },
   saveButton: { minHeight: 50, backgroundColor: "#F97316", borderRadius: 10, alignItems: "center", justifyContent: "center", marginTop: 18 },
