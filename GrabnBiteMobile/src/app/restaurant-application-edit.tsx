@@ -397,15 +397,15 @@ export default function RestaurantApplicationEditScreen() {
           Reference: {application?.applicationReference ?? "Unavailable"}
         </Text>
         <Text style={styles.status}>Status: {application?.status ?? "Unknown"}</Text>
-        <Text style={styles.stepProgress}>Step {currentStep + 1} of ${headings.length} · {headings[currentStep]}</Text>
-        <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${((currentStep + 1) / ${headings.length}) * 100}%` }]} /></View>
+        <Text style={styles.stepProgress}>Step {currentStep + 1} of 8 · {headings[currentStep]}</Text>
+        <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${((currentStep + 1) / 8) * 100}%` }]} /></View>
         <Text style={styles.helper}>
           Complete any sections you can. All fields and supporting documents are optional when you submit.
           Our team may request additional information during the review process.
         </Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView key={currentStep} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {application?.documentsRequestedMessage ? (
           <Text style={styles.notice}>Administrator request: {application.documentsRequestedMessage}</Text>
