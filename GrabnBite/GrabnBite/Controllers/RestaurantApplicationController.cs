@@ -662,14 +662,17 @@ namespace GrabnBite.Controllers
                         continue;
                     }
 
+                    // Drafts may be incomplete. Keep an open day even when the
+                    // applicant has not entered both times yet; validate ordering only
+                    // once both values have been supplied.
                     if (hour.IsOpen &&
-                        (!hour.OpeningTime.HasValue ||
-                         !hour.ClosingTime.HasValue ||
-                         hour.OpeningTime >= hour.ClosingTime))
+                        hour.OpeningTime.HasValue &&
+                        hour.ClosingTime.HasValue &&
+                        hour.OpeningTime >= hour.ClosingTime)
                     {
                         ModelState.AddModelError(
                             nameof(request.OperatingHours),
-                            $"Valid opening and closing times are required for {hour.DayOfWeek}.");
+                            $"Closing time must be later than opening time for {hour.DayOfWeek}.");
                     }
                 }
             }
