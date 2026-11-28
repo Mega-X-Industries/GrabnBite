@@ -56,8 +56,7 @@ function getLocationText(feature: PhotonFeature): string {
 function matchesLocationTerm(term: string, feature: PhotonFeature): boolean {
   const wanted = normalize(term);
   const candidate = normalize(getLocationText(feature));
-  if (!wanted) return true;
-  if (candidate.includes(wanted)) return true;
+  if (!wanted || candidate.includes(wanted)) return true;
 
   if (wanted.includes("gqeberha")) {
     return candidate.includes("port elizabeth") || candidate.includes("nelson mandela bay");
@@ -66,6 +65,35 @@ function matchesLocationTerm(term: string, feature: PhotonFeature): boolean {
     return candidate.includes("gqeberha");
   }
   return false;
+}
+
+function matchesRequestedArea(locationTerms: string[], feature: PhotonFeature): boolean {
+  const p = feature.properties ?? {};
+  const knownLocationFields = [
+    p.suburb, p.neighbourhood, p.locality, p.district, p.city, p.county, p.state,
+  ].filter(Boolean);
+  const candidate = normalize(getLocationText(feature));
+
+  // Photon sometimes omits the suburb from a street result. Do not discard
+  // an otherwise valid city match solely because that optional field is absent.
+  const requestedCity = locationTerms[locationTerms.length - 1] ?? "";
+  const cityKnown = Boolean(p.city || p.district || p.locality || p.county);
+  const cityMatches = !requestedCity || !cityKnown ||
+    matchesLocationTerm(requestedCity, feature);
+
+  const requestedSuburbs = locationTerms.slice(0, -1);
+  const knownSuburbFields = [p.suburb, p.neighbourhood].filter(Boolean);
+  const suburbMatches = requestedSuburbs.every((term) => {
+    if (!knownSuburbFields.length) return true;
+    const wanted = normalize(term);
+    return knownSuburbFields.some((value) => normalize(value).includes(wanted)) ||
+      candidate.includes(wanted);
+  });
+
+  // A result with explicit, conflicting city metadata is never accepted.
+  // Missing optional suburb metadata is tolerated because Photon is incomplete
+  // for some South African street-level records.
+  return cityMatches && suburbMatches && knownLocationFields.length > 0;
 }
 
 function getAddressLabel(feature: PhotonFeature): string {
@@ -95,7 +123,13 @@ export default function AddressAutocomplete({ address, onAddressChange, onSelect
     [address],
   );
   const hasLocationContext = addressParts.length >= 3;
-  const query = useMemo(() => addressParts.join(", "), [addressParts]);
+  const query = useMemo(() => {
+    const parts = [...addressParts];
+    if (parts.length) {
+      parts[0] = parts[0].replace(/^(?:\\d+[A-Za-z]?(?:\\s*\\/\\s*\\d+[A-Za-z]?)?|Unit\\s+[A-Za-z0-9-]+|Suite\\s+[A-Za-z0-9-]+)\\s+/i, "");
+    }
+    return parts.join(", ");
+  }, [addressParts]);
 
   useEffect(() => {
     if (!focused || !hasLocationContext || address.trim().length < 8) {
@@ -126,7 +160,7 @@ export default function AddressAutocomplete({ address, onAddressChange, onSelect
             Number.isFinite(coordinates[1]);
           const country = normalize(feature.properties?.country ?? "");
           const inSouthAfrica = !country || country === "south africa";
-          const matchesEnteredArea = locationTerms.every((term) => matchesLocationTerm(term, feature));
+          const matchesEnteredArea = matchesRequestedArea(locationTerms, feature);
           return validCoordinates && inSouthAfrica && matchesEnteredArea;
         }));
       } catch {
@@ -153,11 +187,9 @@ export default function AddressAutocomplete({ address, onAddressChange, onSelect
     const street = p.street || p.name || "";
     const firstLine = [enteredNumber || p.housenumber, street].filter(Boolean).join(" ") ||
       addressParts[0];
-    const localityParts = [
-      p.suburb, p.neighbourhood, p.locality, p.city || p.district, p.state,
-      p.country || "South Africa",
-    ].filter(Boolean).filter((part, index, all) => all.indexOf(part) === index);
-    const selectedAddress = [firstLine, ...localityParts].filter(Boolean).join(", ");
+    // Preserve the suburb and city the owner typed. Photon may omit a suburb
+    // from its metadata even when the returned street coordinates are valid.
+    const selectedAddress = [firstLine, ...addressParts.slice(1)].filter(Boolean).join(", ");
     const selectedCity = p.city || p.locality || p.district || addressParts[addressParts.length - 1] || "";
 
     onSelect({
