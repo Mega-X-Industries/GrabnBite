@@ -25,6 +25,7 @@ type PhotonFeature = {
 };
 
 type AddressSelection = {
+  streetNumber: string;
   address: string;
   city: string;
   latitude: number;
@@ -32,6 +33,8 @@ type AddressSelection = {
 };
 
 type Props = {
+  streetNumber: string;
+  onStreetNumberChange: (value: string) => void;
   address: string;
   city: string;
   onAddressChange: (value: string) => void;
@@ -51,6 +54,8 @@ function getAddressLabel(feature: PhotonFeature): string {
 }
 
 export default function AddressAutocomplete({
+  streetNumber,
+  onStreetNumberChange,
   address,
   city,
   onAddressChange,
@@ -63,8 +68,8 @@ export default function AddressAutocomplete({
   const [focused, setFocused] = useState(false);
 
   const query = useMemo(
-    () => [address.trim(), city.trim(), "South Africa"].filter(Boolean).join(" "),
-    [address, city],
+    () => [streetNumber.trim(), address.trim(), city.trim(), "South Africa"].filter(Boolean).join(" "),
+    [streetNumber, address, city],
   );
 
   useEffect(() => {
@@ -114,10 +119,11 @@ export default function AddressAutocomplete({
     const coordinates = feature.geometry?.coordinates;
     if (!coordinates) return;
     const p = feature.properties ?? {};
-    const selectedAddress = [p.housenumber, p.street].filter(Boolean).join(" ") ||
-      p.name || p.locality || p.district || p.city || address.trim();
+    const selectedStreetNumber = p.housenumber || streetNumber.trim();
+    const selectedAddress = p.street || p.name || p.locality || p.district || p.city || address.trim();
     const selectedCity = p.city || p.locality || p.district || city.trim();
     onSelect({
+      streetNumber: selectedStreetNumber,
       address: selectedAddress,
       city: selectedCity,
       longitude: coordinates[0],
@@ -129,7 +135,17 @@ export default function AddressAutocomplete({
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>Physical address</Text>
+      <Text style={styles.label}>Street / building number *</Text>
+      <TextInput
+        value={streetNumber}
+        onChangeText={onStreetNumberChange}
+        placeholder="e.g. 123 or Unit 4"
+        placeholderTextColor="#94A3B8"
+        autoCorrect={false}
+        style={styles.input}
+        accessibilityLabel="Street or building number"
+      />
+      <Text style={styles.label}>Street name / building name *</Text>
       <TextInput
         value={address}
         onChangeText={(value) => {
@@ -137,7 +153,7 @@ export default function AddressAutocomplete({
           setFocused(true);
         }}
         onFocus={() => setFocused(true)}
-        placeholder="Start typing the street address or place name"
+        placeholder="e.g. Marine Drive"
         placeholderTextColor="#94A3B8"
         autoCorrect={false}
         style={styles.input}
@@ -188,7 +204,7 @@ export default function AddressAutocomplete({
       ) : null}
 
       <Text style={styles.helper}>
-        Choose a suggested location to save its map coordinates. You can also enter an address manually.
+        Enter the street or building number and street name. Suggestions may identify the road without identifying the exact building; verify the pin on the map before submitting if the address match is approximate.
       </Text>
     </View>
   );
