@@ -225,10 +225,16 @@ export default function RestaurantApplicationEditScreen() {
           restaurantContactNumber: result.restaurantContactNumber ?? "",
           businessEmail: result.businessEmail ?? "",
           websiteOrSocialMediaUrl: result.websiteOrSocialMediaUrl ?? "",
-          representativeFullName: result.representativeFullName ?? "",
+          // Use the restaurant owner's account details as defaults, but never
+          // overwrite representative details already saved in the application.
+          representativeFullName:
+            result.representativeFullName?.trim() ||
+            [user?.firstName, user?.lastName].filter(Boolean).join(" ").trim(),
           representativePosition: result.representativePosition ?? "",
-          representativeMobileNumber: result.representativeMobileNumber ?? "",
-          representativeEmail: result.representativeEmail ?? "",
+          representativeMobileNumber:
+            result.representativeMobileNumber?.trim() || user?.phoneNumber?.trim() || "",
+          representativeEmail:
+            result.representativeEmail?.trim() || user?.email?.trim() || "",
           hasAuthorityToRepresent: result.hasAuthorityToRepresent,
           offersCustomerCollection: result.offersCustomerCollection ?? false,
           offersRestaurantDelivery: result.offersRestaurantDelivery ?? false,
@@ -475,7 +481,7 @@ export default function RestaurantApplicationEditScreen() {
           <View>
             <Text style={styles.sectionTitle}>Authorised representative</Text>
             <Text style={styles.helper}>
-              Provide the details of the person responsible for this application. These details are separate from the restaurant's business contact information.
+              Your name, mobile number and email are pre-filled from your restaurant account where available. You can edit them here. These are the authorised representative's details, separate from the restaurant's business contact information.
             </Text>
             <Field label="Full name" value={form.representativeFullName} onChangeText={(value) => update("representativeFullName", value)} />
             <Field label="Position in business" value={form.representativePosition} onChangeText={(value) => update("representativePosition", value)} />
