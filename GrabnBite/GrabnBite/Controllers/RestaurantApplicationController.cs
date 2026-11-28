@@ -206,6 +206,8 @@ namespace GrabnBite.Controllers
                 application.RestaurantCategory,
                 application.PhysicalAddress,
                 application.City,
+                application.Latitude,
+                application.Longitude,
                 application.RestaurantContactNumber,
                 application.BusinessEmail,
                 application.WebsiteOrSocialMediaUrl,
