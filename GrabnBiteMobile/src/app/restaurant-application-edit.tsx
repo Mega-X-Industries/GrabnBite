@@ -90,6 +90,46 @@ const normalizeTimeOnly = (value: string | null): string | null => {
     : trimmedValue;
 };
 
+
+function buildDraftPayload(form: DraftForm): SaveRestaurantApplicationDraft {
+  const preparationTime = form.averagePreparationTimeMinutes.trim()
+    ? Number(form.averagePreparationTimeMinutes)
+    : null;
+  const deliveryDistance = form.maximumDeliveryDistanceKm.trim()
+    ? Number(form.maximumDeliveryDistanceKm)
+    : null;
+
+  return {
+    tradingName: form.tradingName,
+    registeredBusinessName: form.registeredBusinessName,
+    cipcRegistrationNumber: form.cipcRegistrationNumber,
+    restaurantCategory: form.restaurantCategory,
+    physicalAddress: form.physicalAddress,
+    city: form.city,
+    restaurantContactNumber: form.restaurantContactNumber,
+    businessEmail: form.businessEmail.trim() || null,
+    websiteOrSocialMediaUrl: form.websiteOrSocialMediaUrl.trim() || null,
+    representativeFullName: form.representativeFullName,
+    representativePosition: form.representativePosition,
+    representativeMobileNumber: form.representativeMobileNumber,
+    representativeEmail: form.representativeEmail.trim() || null,
+    hasAuthorityToRepresent: form.hasAuthorityToRepresent,
+    offersCustomerCollection: form.offersCustomerCollection,
+    offersRestaurantDelivery: form.offersRestaurantDelivery,
+    offersGrubnBiteDelivery: form.offersGrubnBiteDelivery,
+    averagePreparationTimeMinutes: preparationTime,
+    maximumDeliveryDistanceKm: deliveryDistance,
+    deliveryInstructions: form.deliveryInstructions,
+    commissionOfferAccepted: form.commissionOfferAccepted,
+    operatingHours: form.operatingHours.map((hour) => ({
+      ...hour,
+      dayOfWeek: dayOfWeekToNumber[hour.dayOfWeek],
+      openingTime: normalizeTimeOnly(hour.openingTime),
+      closingTime: normalizeTimeOnly(hour.closingTime),
+    })),
+  };
+}
+
 const emptyForm: DraftForm = {
   tradingName: "",
   registeredBusinessName: "",
@@ -231,6 +271,30 @@ export default function RestaurantApplicationEditScreen() {
     setForm((current) => ({ ...current, [key]: value }));
   };
 
+  const handleContinue = async () => {
+    if (!token || !application || saving || submitting) return;
+
+    try {
+      setSaving(true);
+      setError("");
+      await saveRestaurantApplicationDraft(
+        application.restaurantApplicationId,
+        buildDraftPayload(form),
+        token,
+      );
+      setCurrentStep((step) => Math.min(7, step + 1));
+    } catch (requestError: any) {
+      logAppError("Auto-saving restaurant application before continuing", requestError);
+      showError(getUserFacingError(requestError, {
+        title: "We couldn't save this section",
+        message: "Your changes have not been saved, so we kept you on this section. Please try again.",
+        actionLabel: "Try again",
+      }));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleSave = async () => {
     if (!token || !application) return;
 
@@ -251,35 +315,7 @@ export default function RestaurantApplicationEditScreen() {
       return;
     }
 
-    const payload: SaveRestaurantApplicationDraft = {
-      tradingName: form.tradingName,
-      registeredBusinessName: form.registeredBusinessName,
-      cipcRegistrationNumber: form.cipcRegistrationNumber,
-      restaurantCategory: form.restaurantCategory,
-      physicalAddress: form.physicalAddress,
-      city: form.city,
-      restaurantContactNumber: form.restaurantContactNumber,
-      businessEmail: form.businessEmail,
-      websiteOrSocialMediaUrl: form.websiteOrSocialMediaUrl.trim() || null,
-      representativeFullName: form.representativeFullName,
-      representativePosition: form.representativePosition,
-      representativeMobileNumber: form.representativeMobileNumber,
-      representativeEmail: form.representativeEmail,
-      hasAuthorityToRepresent: form.hasAuthorityToRepresent,
-      offersCustomerCollection: form.offersCustomerCollection,
-      offersRestaurantDelivery: form.offersRestaurantDelivery,
-      offersGrubnBiteDelivery: form.offersGrubnBiteDelivery,
-      averagePreparationTimeMinutes: preparationTime,
-      maximumDeliveryDistanceKm: deliveryDistance,
-      deliveryInstructions: form.deliveryInstructions,
-      commissionOfferAccepted: form.commissionOfferAccepted,
-      operatingHours: form.operatingHours.map((hour) => ({
-        ...hour,
-        dayOfWeek: dayOfWeekToNumber[hour.dayOfWeek],
-        openingTime: normalizeTimeOnly(hour.openingTime),
-        closingTime: normalizeTimeOnly(hour.closingTime),
-      })),
-    };
+    const payload = buildDraftPayload(form);
 
     try {
       setSaving(true);
@@ -308,35 +344,7 @@ export default function RestaurantApplicationEditScreen() {
       ? Number(form.maximumDeliveryDistanceKm)
       : null;
 
-    const payload: SaveRestaurantApplicationDraft = {
-      tradingName: form.tradingName,
-      registeredBusinessName: form.registeredBusinessName,
-      cipcRegistrationNumber: form.cipcRegistrationNumber,
-      restaurantCategory: form.restaurantCategory,
-      physicalAddress: form.physicalAddress,
-      city: form.city,
-      restaurantContactNumber: form.restaurantContactNumber,
-      businessEmail: form.businessEmail,
-      websiteOrSocialMediaUrl: form.websiteOrSocialMediaUrl.trim() || null,
-      representativeFullName: form.representativeFullName,
-      representativePosition: form.representativePosition,
-      representativeMobileNumber: form.representativeMobileNumber,
-      representativeEmail: form.representativeEmail,
-      hasAuthorityToRepresent: form.hasAuthorityToRepresent,
-      offersCustomerCollection: form.offersCustomerCollection,
-      offersRestaurantDelivery: form.offersRestaurantDelivery,
-      offersGrubnBiteDelivery: form.offersGrubnBiteDelivery,
-      averagePreparationTimeMinutes: preparationTime,
-      maximumDeliveryDistanceKm: deliveryDistance,
-      deliveryInstructions: form.deliveryInstructions,
-      commissionOfferAccepted: form.commissionOfferAccepted,
-      operatingHours: form.operatingHours.map((hour) => ({
-        ...hour,
-        dayOfWeek: dayOfWeekToNumber[hour.dayOfWeek],
-        openingTime: normalizeTimeOnly(hour.openingTime),
-        closingTime: normalizeTimeOnly(hour.closingTime),
-      })),
-    };
+    const payload = buildDraftPayload(form);
 
     try {
       setSubmitting(true);
@@ -839,7 +847,7 @@ export default function RestaurantApplicationEditScreen() {
               {currentStep < 7 ? (
                 <Pressable
                   style={styles.nextStepButton}
-                  onPress={() => setCurrentStep((step) => Math.min(7, step + 1))}
+                  onPress={() => void handleContinue()}
                 >
                   <Text style={styles.saveText}>Continue</Text>
                 </Pressable>
@@ -860,7 +868,7 @@ export default function RestaurantApplicationEditScreen() {
                 </View>
               )}
             </View>
-            <Text style={styles.helper}>You can move between steps at any time. Your entries remain on this form until you save your draft or submit.</Text>
+            <Text style={styles.helper}>Your changes are saved automatically when you continue to the next section. You can leave and return to this draft later.</Text>
           </>
         ) : (
           <Text style={styles.helper}>This application has been submitted and is read-only while it is under review.</Text>
