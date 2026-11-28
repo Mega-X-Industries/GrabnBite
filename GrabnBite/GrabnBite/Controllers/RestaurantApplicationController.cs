@@ -585,7 +585,7 @@ namespace GrabnBite.Controllers
             var operatingHours = request.OperatingHours
                 ?? new List<RestaurantOperatingHourDraftRequest>();
 
-            if (request.OperatingHours == null || operatingHours.Count > 7)
+            if (operatingHours.Count > 7)
             {
                 ModelState.AddModelError(
                     nameof(request.OperatingHours),
@@ -736,60 +736,14 @@ namespace GrabnBite.Controllers
                 and not RestaurantApplicationStatus.DocumentsRequired)
                 return Conflict("This application cannot be submitted in its current status.");
 
-            var missingItems = new List<string>();
-            void Require(bool condition, string label)
-            {
-                if (!condition) missingItems.Add(label);
-            }
-
-            Require(application.User.IsEmailVerified, "Verify your account email address");
-            Require(!string.IsNullOrWhiteSpace(application.TradingName), "Trading name");
-            Require(!string.IsNullOrWhiteSpace(application.RegisteredBusinessName), "Registered business name");
-            Require(!string.IsNullOrWhiteSpace(application.CipcRegistrationNumber), "CIPC registration number");
-            Require(!string.IsNullOrWhiteSpace(application.RestaurantCategory), "Restaurant category");
-            Require(!string.IsNullOrWhiteSpace(application.PhysicalAddress), "Physical address");
-            Require(!string.IsNullOrWhiteSpace(application.City), "City");
-            Require(!string.IsNullOrWhiteSpace(application.RestaurantContactNumber), "Restaurant contact number");
-            Require(!string.IsNullOrWhiteSpace(application.BusinessEmail), "Business email");
-            Require(!string.IsNullOrWhiteSpace(application.RepresentativeFullName), "Authorised representative name");
-            Require(!string.IsNullOrWhiteSpace(application.RepresentativePosition), "Representative position");
-            Require(!string.IsNullOrWhiteSpace(application.RepresentativeMobileNumber), "Representative mobile number");
-            Require(!string.IsNullOrWhiteSpace(application.RepresentativeEmail), "Representative email");
-            Require(application.HasAuthorityToRepresent == true, "Confirmation of authority to represent the business");
-            Require(
-                application.OffersCustomerCollection == true ||
-                application.OffersRestaurantDelivery == true ||
-                application.OffersGrubnBiteDelivery == true,
-                "At least one fulfilment option");
-            Require(application.AveragePreparationTimeMinutes is >= 1 and <= 600, "Valid average preparation time");
-            Require(application.CommissionOfferAccepted == true, "Acceptance of the commission terms");
-            Require(application.OperatingHours.Any(hour => hour.IsOpen), "At least one operating day");
-
-            var requiredDocuments = new[]
-            {
-                RestaurantDocumentType.CipcCertificate,
-                RestaurantDocumentType.FoodPremisesCertificate,
-                RestaurantDocumentType.IdentityOrAuthority,
-                RestaurantDocumentType.BankConfirmation
-            };
-
-            foreach (var requiredDocument in requiredDocuments)
-            {
-                if (!application.Documents.Any(document => document.DocumentType == requiredDocument))
-                    missingItems.Add($"{requiredDocument} document");
-            }
-
-            Require(
-                application.BankingDetails != null &&
-                !string.IsNullOrWhiteSpace(application.BankingDetails.AccountNumberEncrypted),
-                "Payout banking details");
-
-            if (missingItems.Count > 0)
+            // Restaurant application details, operating hours, documents and banking information
+            // are optional at initial submission. The applicant's account email must still be verified.
+            if (!application.User.IsEmailVerified)
             {
                 return BadRequest(new
                 {
-                    message = "Complete the following items before submitting your application.",
-                    missingItems
+                    message = "Verify your account email address before submitting your application.",
+                    missingItems = new[] { "Verify your account email address" }
                 });
             }
 
@@ -889,7 +843,7 @@ namespace GrabnBite.Controllers
 
         public bool? CommissionOfferAccepted { get; set; }
 
-        public List<RestaurantOperatingHourDraftRequest> OperatingHours { get; set; } = new();
+        public List<RestaurantOperatingHourDraftRequest>? OperatingHours { get; set; }
     }
 
     public class RestaurantOperatingHourDraftRequest

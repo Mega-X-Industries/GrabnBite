@@ -129,14 +129,7 @@ The applicant saves their application draft and supporting documents before usin
 
 - `POST /api/RestaurantApplication/{id}/submit`
 
-Submission is validated server-side. The current required items are:
-- Verified applicant email.
-- Business identity and contact details.
-- Authorised representative details and authority confirmation.
-- At least one fulfilment method and one open operating day.
-- Acceptance of the published commission offer.
-- CIPC certificate, food premises certificate, identity/authority document and bank confirmation.
-- Encrypted payout banking details.
+Initial submission only requires the applicant's account email to be verified. Restaurant application details, operating hours, supporting documents, commission acknowledgement and payout banking details are optional at this stage. Applicants may submit a partially completed application and provide additional information or documents later when requested during review. The administrator review and approval process remains responsible for checking the information and documents needed before a restaurant is activated.
 
 Administrator-only review endpoints are exposed through `/api/AdminRestaurantApplication`:
 - `GET /` and `GET /{id}` list and inspect applications.
