@@ -72,7 +72,10 @@ export function createLocationMapHtml(latitude: number | null, longitude: number
         marker.on('dragend', function (event) { publishPoint(event.target.getLatLng()); });
       }
 
+      var lastSearchAt = 0;
       async function searchAddress() {
+        if (Date.now() - lastSearchAt < 1000) { message.textContent = 'Please wait a moment before searching again.'; return; }
+        lastSearchAt = Date.now();
         var query = document.getElementById('address').value.trim();
         if (!query) { message.textContent = 'Enter an address to search.'; return; }
         message.textContent = 'Searching for the address…';
