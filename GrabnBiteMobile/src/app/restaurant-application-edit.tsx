@@ -547,15 +547,17 @@ export default function RestaurantApplicationEditScreen() {
                   : locationParts[0] ?? "";
                 setForm((current) => ({ ...current, physicalAddress, city, latitude: null, longitude: null }));
               }}
-              onSelect={({ address, city, latitude, longitude }) =>
+              onSelect={({ address, city, latitude, longitude }) => {
                 setForm((current) => ({
                   ...current,
                   physicalAddress: address,
                   city,
                   latitude,
                   longitude,
-                }))
-              }
+                }));
+                // Reveal the map automatically so the selected location is visible.
+                setShowLocationMap(true);
+              }}
             />
             <Pressable
               onPress={() => setShowLocationMap((visible) => !visible)}
