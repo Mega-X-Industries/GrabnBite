@@ -24,6 +24,8 @@ export interface RestaurantApplicationDraft {
   restaurantCategory: string | null;
   physicalAddress: string | null;
   city: string | null;
+  latitude: number | null;
+  longitude: number | null;
   restaurantContactNumber: string | null;
   businessEmail: string | null;
   websiteOrSocialMediaUrl: string | null;
@@ -73,6 +75,8 @@ export type SaveRestaurantApplicationDraft = Pick<
   | "restaurantCategory"
   | "physicalAddress"
   | "city"
+  | "latitude"
+  | "longitude"
   | "restaurantContactNumber"
   | "businessEmail"
   | "websiteOrSocialMediaUrl"
