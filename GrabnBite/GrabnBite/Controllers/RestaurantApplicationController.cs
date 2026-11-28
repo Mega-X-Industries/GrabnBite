@@ -132,7 +132,7 @@ namespace GrabnBite.Controllers
                 {
                     item.RestaurantApplicationId,
                     item.ApplicationReference,
-                    status = item.Status.ToString(),
+                    item.Status,
                     item.TradingName,
                     item.RegisteredBusinessName,
                     item.CipcRegistrationNumber,
@@ -164,30 +164,27 @@ namespace GrabnBite.Controllers
                         .OrderBy(hour => hour.DayOfWeek)
                         .Select(hour => new
                         {
-                            dayOfWeek = hour.DayOfWeek.ToString(),
+                            hour.DayOfWeek,
                             hour.IsOpen,
-                            openingTime = hour.OpeningTime.HasValue
-                                ? hour.OpeningTime.Value.ToString("HH:mm")
-                                : null,
-                            closingTime = hour.ClosingTime.HasValue
-                                ? hour.ClosingTime.Value.ToString("HH:mm")
-                                : null
+                            hour.OpeningTime,
+                            hour.ClosingTime
                         })
                         .ToList(),
                     documents = item.Documents.Select(document => new
                     {
                         document.RestaurantDocumentId,
-                        documentType = document.DocumentType.ToString(),
+                        document.DocumentType,
                         document.DocumentDescription,
                         document.OriginalFileName,
                         document.ContentType,
                         document.FileSize,
-                        verificationStatus = document.VerificationStatus.ToString(),
+                        document.VerificationStatus,
                         document.AdminComment,
                         document.UploadedAt
                     }).ToList(),
-                    bankingDetailsProvided = item.BankingDetails != null &&
-                        !string.IsNullOrWhiteSpace(item.BankingDetails.AccountNumberEncrypted)
+                    accountNumberEncrypted = item.BankingDetails == null
+                        ? null
+                        : item.BankingDetails.AccountNumberEncrypted
                 })
                 .FirstOrDefaultAsync(cancellationToken);
 
@@ -196,7 +193,60 @@ namespace GrabnBite.Controllers
                 return NotFound("Restaurant application not found.");
             }
 
-            return Ok(application);
+            return Ok(new
+            {
+                application.RestaurantApplicationId,
+                application.ApplicationReference,
+                status = application.Status.ToString(),
+                application.TradingName,
+                application.RegisteredBusinessName,
+                application.CipcRegistrationNumber,
+                application.RestaurantCategory,
+                application.PhysicalAddress,
+                application.City,
+                application.RestaurantContactNumber,
+                application.BusinessEmail,
+                application.WebsiteOrSocialMediaUrl,
+                application.RepresentativeFullName,
+                application.RepresentativePosition,
+                application.RepresentativeMobileNumber,
+                application.RepresentativeEmail,
+                application.HasAuthorityToRepresent,
+                application.OffersCustomerCollection,
+                application.OffersRestaurantDelivery,
+                application.OffersGrubnBiteDelivery,
+                application.AveragePreparationTimeMinutes,
+                application.MaximumDeliveryDistanceKm,
+                application.DeliveryInstructions,
+                application.CommissionOfferAccepted,
+                application.SubmittedAt,
+                application.DocumentsRequestedMessage,
+                application.RejectionReason,
+                application.AdminComments,
+                application.CreatedAt,
+                application.UpdatedAt,
+                operatingHours = application.operatingHours.Select(hour => new
+                {
+                    dayOfWeek = hour.DayOfWeek.ToString(),
+                    hour.IsOpen,
+                    openingTime = hour.OpeningTime?.ToString("HH:mm"),
+                    closingTime = hour.ClosingTime?.ToString("HH:mm")
+                }),
+                documents = application.documents.Select(document => new
+                {
+                    document.RestaurantDocumentId,
+                    documentType = document.DocumentType.ToString(),
+                    document.DocumentDescription,
+                    document.OriginalFileName,
+                    document.ContentType,
+                    document.FileSize,
+                    verificationStatus = document.VerificationStatus.ToString(),
+                    document.AdminComment,
+                    document.UploadedAt
+                }),
+                bankingDetailsProvided = !string.IsNullOrWhiteSpace(
+                    application.accountNumberEncrypted)
+            });
         }
 
         // POST: api/RestaurantApplication/{id}/documents
