@@ -411,89 +411,114 @@ export default function RestaurantApplicationEditScreen() {
           <Text style={styles.notice}>Review feedback: {application.adminComments}</Text>
         ) : null}
 
-        <Text style={styles.sectionTitle}>Business information</Text>
+                <Text style={styles.sectionTitle}>Restaurant information</Text>
         <Field label="Trading name" value={form.tradingName} onChangeText={(value) => update("tradingName", value)} />
         <Field label="Registered business name" value={form.registeredBusinessName} onChangeText={(value) => update("registeredBusinessName", value)} />
         <Field label="CIPC registration number" value={form.cipcRegistrationNumber} onChangeText={(value) => update("cipcRegistrationNumber", value)} />
         <Field label="Restaurant category" value={form.restaurantCategory} onChangeText={(value) => update("restaurantCategory", value)} placeholder="e.g. Fast food, Café, Bakery" />
-        <Field label="Physical address" value={form.physicalAddress} onChangeText={(value) => update("physicalAddress", value)} />
-        <Field label="City" value={form.city} onChangeText={(value) => update("city", value)} />
+        <Field label="Website or social media URL" value={form.websiteOrSocialMediaUrl} onChangeText={(value) => update("websiteOrSocialMediaUrl", value)} autoCapitalize="none" />
+        
+        <Text style={styles.sectionTitle}>Contact information</Text>
         <Field label="Business contact number" value={form.restaurantContactNumber} onChangeText={(value) => update("restaurantContactNumber", value)} keyboardType="phone-pad" />
         <Field label="Business email" value={form.businessEmail} onChangeText={(value) => update("businessEmail", value)} keyboardType="email-address" />
-        <Field label="Website or social media URL" value={form.websiteOrSocialMediaUrl} onChangeText={(value) => update("websiteOrSocialMediaUrl", value)} autoCapitalize="none" />
-
-        <Text style={styles.sectionTitle}>Authorised representative</Text>
+        <Text style={styles.label}>Authorised representative</Text>
         <Field label="Full name" value={form.representativeFullName} onChangeText={(value) => update("representativeFullName", value)} />
         <Field label="Position in business" value={form.representativePosition} onChangeText={(value) => update("representativePosition", value)} />
         <Field label="Mobile number" value={form.representativeMobileNumber} onChangeText={(value) => update("representativeMobileNumber", value)} keyboardType="phone-pad" />
         <Field label="Email address" value={form.representativeEmail} onChangeText={(value) => update("representativeEmail", value)} keyboardType="email-address" />
         <Choice label="I am authorised to represent this business" value={form.hasAuthorityToRepresent} onChange={(value) => update("hasAuthorityToRepresent", value)} />
-
-        <Text style={styles.sectionTitle}>Fulfilment preferences</Text>
-        <Toggle label="Customer collection" value={form.offersCustomerCollection} onChange={(value) => update("offersCustomerCollection", value)} />
-        <Toggle label="Restaurant-managed delivery" value={form.offersRestaurantDelivery} onChange={(value) => update("offersRestaurantDelivery", value)} />
-        <Toggle label="GrubnBite-arranged delivery" value={form.offersGrubnBiteDelivery} onChange={(value) => update("offersGrubnBiteDelivery", value)} />
-        <Field label="Average preparation time (minutes)" value={form.averagePreparationTimeMinutes} onChangeText={(value) => update("averagePreparationTimeMinutes", value)} keyboardType="numeric" />
-        <Field label="Maximum delivery distance (km)" value={form.maximumDeliveryDistanceKm} onChangeText={(value) => update("maximumDeliveryDistanceKm", value)} keyboardType="decimal-pad" />
-        <Field label="Delivery instructions" value={form.deliveryInstructions} onChangeText={(value) => update("deliveryInstructions", value)} multiline />
-
-        <Text style={styles.sectionTitle}>Operating hours</Text>
+        
+        <Text style={styles.sectionTitle}>Restaurant address & location</Text>
+        <Field label="Physical address" value={form.physicalAddress} onChangeText={(value) => update("physicalAddress", value)} />
+        <Field label="City" value={form.city} onChangeText={(value) => update("city", value)} />
+        
+        <Text style={styles.sectionTitle}>Banking details</Text>
         <Text style={styles.helper}>
-          Set the days and times when customers can order from your restaurant.
+          Your account number is encrypted by the backend before it is stored. The full number is never returned to the app. If you are updating existing details, enter the account number again.
         </Text>
-        {form.operatingHours.map((hour, index) => (
-          <View key={hour.dayOfWeek} style={styles.hoursRow}>
-            <Toggle
-              label={hour.dayOfWeek}
-              value={hour.isOpen}
-              onChange={(value) =>
-                setForm((current) => ({
-                  ...current,
-                  operatingHours: current.operatingHours.map((item, itemIndex) =>
-                    itemIndex === index ? { ...item, isOpen: value } : item,
-                  ),
-                }))
-              }
-            />
-            {hour.isOpen ? (
-              <View style={styles.timeFields}>
-                <TextInput
-                  value={hour.openingTime ?? ""}
-                  onChangeText={(value) =>
-                    setForm((current) => ({
-                      ...current,
-                      operatingHours: current.operatingHours.map((item, itemIndex) =>
-                        itemIndex === index ? { ...item, openingTime: value } : item,
-                      ),
-                    }))
-                  }
-                  placeholder="09:00"
-                  keyboardType="numbers-and-punctuation"
-                  style={styles.timeInput}
-                  maxLength={5}
-                />
-                <Text style={styles.timeSeparator}>to</Text>
-                <TextInput
-                  value={hour.closingTime ?? ""}
-                  onChangeText={(value) =>
-                    setForm((current) => ({
-                      ...current,
-                      operatingHours: current.operatingHours.map((item, itemIndex) =>
-                        itemIndex === index ? { ...item, closingTime: value } : item,
-                      ),
-                    }))
-                  }
-                  placeholder="17:00"
-                  keyboardType="numbers-and-punctuation"
-                  style={styles.timeInput}
-                  maxLength={5}
-                />
-              </View>
-            ) : null}
-          </View>
-        ))}
-
-        <Text style={styles.sectionTitle}>Supporting documents</Text>
+        {application?.bankingDetailsProvided ? (
+          <Text style={styles.notice}>Banking details have been saved. Updating them requires re-entering the account number and will restart verification.</Text>
+        ) : null}
+        <Field
+          label="Account holder name"
+          value={bankingForm.accountHolderName}
+          onChangeText={(value) => setBankingForm((current) => ({ ...current, accountHolderName: value }))}
+        />
+        <Field
+          label="Bank name"
+          value={bankingForm.bankName}
+          onChangeText={(value) => setBankingForm((current) => ({ ...current, bankName: value }))}
+        />
+        <Field
+          label="Account type"
+          value={bankingForm.accountType}
+          onChangeText={(value) => setBankingForm((current) => ({ ...current, accountType: value }))}
+          placeholder="e.g. Cheque, Savings, Transmission"
+        />
+        <Field
+          label="Account number (6–20 digits)"
+          value={bankingForm.accountNumber}
+          onChangeText={(value) => setBankingForm((current) => ({ ...current, accountNumber: value.replace(/[^0-9]/g, "") }))}
+          keyboardType="numeric"
+          autoCapitalize="none"
+        />
+        <Field
+          label="Branch code (6 digits)"
+          value={bankingForm.branchCode}
+          onChangeText={(value) => setBankingForm((current) => ({ ...current, branchCode: value.replace(/[^0-9]/g, "") }))}
+          keyboardType="numeric"
+          autoCapitalize="none"
+        />
+        <Field
+          label="Payout contact email"
+          value={bankingForm.payoutContactEmail}
+          onChangeText={(value) => setBankingForm((current) => ({ ...current, payoutContactEmail: value }))}
+          keyboardType="email-address"
+          autoCapitalize="none"
+        />
+        <Pressable
+          style={[styles.uploadButton, savingBanking && styles.disabled]}
+          disabled={savingBanking || !application || (application.status !== "Draft" && application.status !== "DocumentsRequired")}
+          onPress={async () => {
+            if (!token || !application) return;
+            if (
+              !bankingForm.accountHolderName.trim() ||
+              !bankingForm.bankName.trim() ||
+              !bankingForm.accountType.trim() ||
+              !/^[0-9]{6,20}$/.test(bankingForm.accountNumber) ||
+              !/^[0-9]{6}$/.test(bankingForm.branchCode) ||
+              !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(bankingForm.payoutContactEmail)
+            ) {
+              setError("Complete all banking fields. Account number must be 6–20 digits and branch code must be 6 digits.");
+              return;
+            }
+            try {
+              setSavingBanking(true);
+              setError("");
+              await saveRestaurantBankingDetails(
+                application.restaurantApplicationId,
+                bankingForm,
+                token,
+              );
+              const refreshed = await getRestaurantApplication(application.restaurantApplicationId, token);
+              setApplication(refreshed);
+              setBankingForm((current) => ({ ...current, accountNumber: "" }));
+              Alert.alert("Banking details saved", "Your banking details were encrypted and saved. They will require verification.");
+            } catch (bankingError: any) {
+              logAppError("Saving restaurant banking details", bankingError);
+              showError(getUserFacingError(bankingError, {
+                title: "We couldn't save your banking details",
+                message: "Your banking details have not been updated. Please check the information and try again.",
+              }));
+            } finally {
+              setSavingBanking(false);
+            }
+          }}
+        >
+          {savingBanking ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveText}>Save banking details</Text>}
+        </Pressable>
+        
+        <Text style={styles.sectionTitle}>Business documents</Text>
         <Text style={styles.helper}>
           Supporting documents are optional at submission. You can upload any documents you already have; our team may request specific documents during review.
         </Text>
@@ -631,94 +656,72 @@ export default function RestaurantApplicationEditScreen() {
         ) : (
           <Text style={styles.emptyDocuments}>No supporting documents uploaded yet.</Text>
         )}
-
-        <Text style={styles.sectionTitle}>Payout banking details</Text>
+        
+        <Text style={styles.sectionTitle}>Operating hours</Text>
         <Text style={styles.helper}>
-          Your account number is encrypted by the backend before it is stored. The full number is never returned to the app. If you are updating existing details, enter the account number again.
+          Set the days and times when customers can order from your restaurant.
         </Text>
-        {application?.bankingDetailsProvided ? (
-          <Text style={styles.notice}>Banking details have been saved. Updating them requires re-entering the account number and will restart verification.</Text>
-        ) : null}
-        <Field
-          label="Account holder name"
-          value={bankingForm.accountHolderName}
-          onChangeText={(value) => setBankingForm((current) => ({ ...current, accountHolderName: value }))}
-        />
-        <Field
-          label="Bank name"
-          value={bankingForm.bankName}
-          onChangeText={(value) => setBankingForm((current) => ({ ...current, bankName: value }))}
-        />
-        <Field
-          label="Account type"
-          value={bankingForm.accountType}
-          onChangeText={(value) => setBankingForm((current) => ({ ...current, accountType: value }))}
-          placeholder="e.g. Cheque, Savings, Transmission"
-        />
-        <Field
-          label="Account number (6–20 digits)"
-          value={bankingForm.accountNumber}
-          onChangeText={(value) => setBankingForm((current) => ({ ...current, accountNumber: value.replace(/[^0-9]/g, "") }))}
-          keyboardType="numeric"
-          autoCapitalize="none"
-        />
-        <Field
-          label="Branch code (6 digits)"
-          value={bankingForm.branchCode}
-          onChangeText={(value) => setBankingForm((current) => ({ ...current, branchCode: value.replace(/[^0-9]/g, "") }))}
-          keyboardType="numeric"
-          autoCapitalize="none"
-        />
-        <Field
-          label="Payout contact email"
-          value={bankingForm.payoutContactEmail}
-          onChangeText={(value) => setBankingForm((current) => ({ ...current, payoutContactEmail: value }))}
-          keyboardType="email-address"
-          autoCapitalize="none"
-        />
-        <Pressable
-          style={[styles.uploadButton, savingBanking && styles.disabled]}
-          disabled={savingBanking || !application || (application.status !== "Draft" && application.status !== "DocumentsRequired")}
-          onPress={async () => {
-            if (!token || !application) return;
-            if (
-              !bankingForm.accountHolderName.trim() ||
-              !bankingForm.bankName.trim() ||
-              !bankingForm.accountType.trim() ||
-              !/^[0-9]{6,20}$/.test(bankingForm.accountNumber) ||
-              !/^[0-9]{6}$/.test(bankingForm.branchCode) ||
-              !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(bankingForm.payoutContactEmail)
-            ) {
-              setError("Complete all banking fields. Account number must be 6–20 digits and branch code must be 6 digits.");
-              return;
-            }
-            try {
-              setSavingBanking(true);
-              setError("");
-              await saveRestaurantBankingDetails(
-                application.restaurantApplicationId,
-                bankingForm,
-                token,
-              );
-              const refreshed = await getRestaurantApplication(application.restaurantApplicationId, token);
-              setApplication(refreshed);
-              setBankingForm((current) => ({ ...current, accountNumber: "" }));
-              Alert.alert("Banking details saved", "Your banking details were encrypted and saved. They will require verification.");
-            } catch (bankingError: any) {
-              logAppError("Saving restaurant banking details", bankingError);
-              showError(getUserFacingError(bankingError, {
-                title: "We couldn't save your banking details",
-                message: "Your banking details have not been updated. Please check the information and try again.",
-              }));
-            } finally {
-              setSavingBanking(false);
-            }
-          }}
-        >
-          {savingBanking ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveText}>Save banking details</Text>}
-        </Pressable>
-
-        <Text style={styles.sectionTitle}>Commission offer</Text>
+        {form.operatingHours.map((hour, index) => (
+          <View key={hour.dayOfWeek} style={styles.hoursRow}>
+            <Toggle
+              label={hour.dayOfWeek}
+              value={hour.isOpen}
+              onChange={(value) =>
+                setForm((current) => ({
+                  ...current,
+                  operatingHours: current.operatingHours.map((item, itemIndex) =>
+                    itemIndex === index ? { ...item, isOpen: value } : item,
+                  ),
+                }))
+              }
+            />
+            {hour.isOpen ? (
+              <View style={styles.timeFields}>
+                <TextInput
+                  value={hour.openingTime ?? ""}
+                  onChangeText={(value) =>
+                    setForm((current) => ({
+                      ...current,
+                      operatingHours: current.operatingHours.map((item, itemIndex) =>
+                        itemIndex === index ? { ...item, openingTime: value } : item,
+                      ),
+                    }))
+                  }
+                  placeholder="09:00"
+                  keyboardType="numbers-and-punctuation"
+                  style={styles.timeInput}
+                  maxLength={5}
+                />
+                <Text style={styles.timeSeparator}>to</Text>
+                <TextInput
+                  value={hour.closingTime ?? ""}
+                  onChangeText={(value) =>
+                    setForm((current) => ({
+                      ...current,
+                      operatingHours: current.operatingHours.map((item, itemIndex) =>
+                        itemIndex === index ? { ...item, closingTime: value } : item,
+                      ),
+                    }))
+                  }
+                  placeholder="17:00"
+                  keyboardType="numbers-and-punctuation"
+                  style={styles.timeInput}
+                  maxLength={5}
+                />
+              </View>
+            ) : null}
+          </View>
+        ))}
+        
+        <Text style={styles.sectionTitle}>Delivery & preparation</Text>
+        <Toggle label="Customer collection" value={form.offersCustomerCollection} onChange={(value) => update("offersCustomerCollection", value)} />
+        <Toggle label="Restaurant-managed delivery" value={form.offersRestaurantDelivery} onChange={(value) => update("offersRestaurantDelivery", value)} />
+        <Toggle label="GrubnBite-arranged delivery" value={form.offersGrubnBiteDelivery} onChange={(value) => update("offersGrubnBiteDelivery", value)} />
+        <Field label="Average preparation time (minutes)" value={form.averagePreparationTimeMinutes} onChangeText={(value) => update("averagePreparationTimeMinutes", value)} keyboardType="numeric" />
+        <Field label="Maximum delivery distance (km)" value={form.maximumDeliveryDistanceKm} onChangeText={(value) => update("maximumDeliveryDistanceKm", value)} keyboardType="decimal-pad" />
+        <Field label="Delivery instructions" value={form.deliveryInstructions} onChangeText={(value) => update("deliveryInstructions", value)} multiline />
+        
+        <Text style={styles.sectionTitle}>Declaration & agreement</Text>
         <View style={styles.commissionCard}>
           <Text style={styles.commissionIntro}>
             The promotional period starts on the date your restaurant is officially activated.
@@ -748,7 +751,6 @@ export default function RestaurantApplicationEditScreen() {
           value={form.commissionOfferAccepted}
           onChange={(value) => update("commissionOfferAccepted", value)}
         />
-
         <Text style={styles.helper}>
           Saving stores your progress only. It does not submit the application for approval.
         </Text>
