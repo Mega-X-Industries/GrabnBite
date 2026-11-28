@@ -20,7 +20,7 @@ import {
 } from "../services/restaurantApplicationService";
 
 export default function RestaurantProfileScreen() {
-  const { user, token, loading: authLoading } = useAuth();
+  const { user, token, loading: authLoading, logout } = useAuth();
   const { showError } = useErrorFeedback();
   const [applications, setApplications] = useState<RestaurantApplicationSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -29,6 +29,19 @@ export default function RestaurantProfileScreen() {
   const [error, setError] = useState("");
 
   const loadApplicationsRetryRef = useRef<() => void>(() => {});
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+      router.replace("/login");
+    } catch (requestError) {
+      logAppError("Logging out from restaurant applications", requestError);
+      showError({
+        title: "Unable to log out",
+        message: "Please try again.",
+      });
+    }
+  };
 
   const loadApplications = useCallback(async () => {
     if (!token) return;
@@ -107,9 +120,19 @@ export default function RestaurantProfileScreen() {
   return (
     <View style={styles.screen}>
       <View style={styles.header}>
-        <Pressable onPress={() => router.replace("/restaurant-dashboard")}>
-          <Text style={styles.backText}>‹  Dashboard</Text>
-        </Pressable>
+        <View style={styles.headerActions}>
+          <Pressable onPress={() => router.replace("/restaurant-dashboard")}>
+            <Text style={styles.backText}>‹  Dashboard</Text>
+          </Pressable>
+          <Pressable
+            style={styles.logoutButton}
+            onPress={() => void handleLogout()}
+            accessibilityRole="button"
+            accessibilityLabel="Log out and return to login"
+          >
+            <Text style={styles.logoutButtonText}>Back to login</Text>
+          </Pressable>
+        </View>
         <Text style={styles.title}>Restaurant partner applications</Text>
         <Text style={styles.subtitle}>
           Applications are saved against your account. You can have more than one restaurant application.
@@ -240,6 +263,9 @@ function formatStatus(status: string) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "#F8FAFC" },
   header: { backgroundColor: "#071B2C", paddingHorizontal: 22, paddingTop: 54, paddingBottom: 24 },
+  headerActions: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 6 },
+  logoutButton: { minHeight: 38, paddingHorizontal: 14, borderRadius: 9, backgroundColor: "#F97316", alignItems: "center", justifyContent: "center" },
+  logoutButtonText: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
   backText: { color: "#FDBA74", fontSize: 14, fontWeight: "700", marginBottom: 18 },
   title: { color: "#FFFFFF", fontSize: 25, fontWeight: "800" },
   subtitle: { color: "#CBD5E1", fontSize: 14, lineHeight: 20, marginTop: 7 },
