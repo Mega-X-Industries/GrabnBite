@@ -846,10 +846,13 @@ export default function RestaurantApplicationEditScreen() {
               </Pressable>
               {currentStep < 7 ? (
                 <Pressable
-                  style={styles.nextStepButton}
+                  style={[styles.nextStepButton, saving && styles.disabled]}
+                  disabled={saving || submitting}
                   onPress={() => void handleContinue()}
                 >
-                  <Text style={styles.saveText}>Continue</Text>
+                  {saving
+                    ? <ActivityIndicator color="#FFFFFF" />
+                    : <Text style={styles.saveText}>Save & continue</Text>}
                 </Pressable>
               ) : (
                 <View style={styles.finalStepActions}>
