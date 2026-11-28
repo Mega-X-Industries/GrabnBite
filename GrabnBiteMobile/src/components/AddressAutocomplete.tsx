@@ -15,6 +15,8 @@ type PhotonFeature = {
     street?: string;
     housenumber?: string;
     postcode?: string;
+    suburb?: string;
+    neighbourhood?: string;
     city?: string;
     district?: string;
     locality?: string;
@@ -25,7 +27,6 @@ type PhotonFeature = {
 };
 
 type AddressSelection = {
-  streetNumber: string;
   address: string;
   city: string;
   latitude: number;
@@ -33,47 +34,71 @@ type AddressSelection = {
 };
 
 type Props = {
-  streetNumber: string;
-  onStreetNumberChange: (value: string) => void;
   address: string;
-  city: string;
   onAddressChange: (value: string) => void;
-  onCityChange: (value: string) => void;
   onSelect: (selection: AddressSelection) => void;
 };
+
+const SOUTH_AFRICA_BBOX = "16.45,-35.0,32.95,-22.0";
+
+function normalize(value: string): string {
+  return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function getLocationText(feature: PhotonFeature): string {
+  const p = feature.properties ?? {};
+  return [
+    p.suburb, p.neighbourhood, p.locality, p.district, p.city,
+    p.county, p.state, p.country,
+  ].filter(Boolean).join(" ");
+}
+
+function matchesLocationTerm(term: string, feature: PhotonFeature): boolean {
+  const wanted = normalize(term);
+  const candidate = normalize(getLocationText(feature));
+  if (!wanted) return true;
+  if (candidate.includes(wanted)) return true;
+
+  if (wanted.includes("gqeberha")) {
+    return candidate.includes("port elizabeth") || candidate.includes("nelson mandela bay");
+  }
+  if (wanted.includes("port elizabeth") || wanted.includes("nelson mandela bay")) {
+    return candidate.includes("gqeberha");
+  }
+  return false;
+}
 
 function getAddressLabel(feature: PhotonFeature): string {
   const p = feature.properties ?? {};
   const streetLine = [p.housenumber, p.street].filter(Boolean).join(" ");
   const primary = streetLine || p.name || p.locality || p.district || p.city || "Unnamed location";
-  const locality = [p.city || p.locality || p.district, p.state, p.country]
-    .filter(Boolean)
-    .filter((part, index, all) => all.indexOf(part) === index)
-    .join(", ");
-  return [primary, locality].filter(Boolean).join(", ");
+  const locality = [
+    p.suburb, p.neighbourhood, p.locality, p.city || p.district, p.state, p.country,
+  ].filter(Boolean).filter((part, index, all) => all.indexOf(part) === index);
+  return [primary, ...locality].filter(Boolean).join(", ");
 }
 
-export default function AddressAutocomplete({
-  streetNumber,
-  onStreetNumberChange,
-  address,
-  city,
-  onAddressChange,
-  onCityChange,
-  onSelect,
-}: Props) {
+function getEnteredStreetNumber(address: string): string {
+  const firstPart = address.split(",")[0]?.trim() ?? "";
+  const match = firstPart.match(/^(\d+[A-Za-z]?(?:\s*\/\s*\d+[A-Za-z]?)?|Unit\s+[A-Za-z0-9-]+|Suite\s+[A-Za-z0-9-]+)/i);
+  return match?.[0] ?? "";
+}
+
+export default function AddressAutocomplete({ address, onAddressChange, onSelect }: Props) {
   const [results, setResults] = useState<PhotonFeature[]>([]);
   const [loading, setLoading] = useState(false);
   const [searchError, setSearchError] = useState("");
   const [focused, setFocused] = useState(false);
 
-  const query = useMemo(
-    () => [streetNumber.trim(), address.trim(), city.trim(), "South Africa"].filter(Boolean).join(" "),
-    [streetNumber, address, city],
+  const addressParts = useMemo(
+    () => address.split(",").map((part) => part.trim()).filter(Boolean),
+    [address],
   );
+  const hasLocationContext = addressParts.length >= 3;
+  const query = useMemo(() => addressParts.join(", "), [addressParts]);
 
   useEffect(() => {
-    if (!focused || address.trim().length < 3) {
+    if (!focused || !hasLocationContext || address.trim().length < 8) {
       setResults([]);
       setLoading(false);
       setSearchError("");
@@ -85,7 +110,7 @@ export default function AddressAutocomplete({
       setLoading(true);
       setSearchError("");
       try {
-        const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=6&lang=en`;
+        const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=10&lang=en&bbox=${SOUTH_AFRICA_BBOX}`;
         const response = await fetch(url, {
           signal: controller.signal,
           headers: { Accept: "application/json" },
@@ -93,37 +118,49 @@ export default function AddressAutocomplete({
         if (!response.ok) throw new Error("Address search is temporarily unavailable.");
         const data = await response.json();
         const features = Array.isArray(data?.features) ? data.features : [];
+        const locationTerms = addressParts.slice(1);
         setResults(features.filter((feature: PhotonFeature) => {
           const coordinates = feature.geometry?.coordinates;
-          return Array.isArray(coordinates) &&
+          const validCoordinates = Array.isArray(coordinates) &&
             Number.isFinite(coordinates[0]) &&
             Number.isFinite(coordinates[1]);
+          const country = normalize(feature.properties?.country ?? "");
+          const inSouthAfrica = !country || country === "south africa";
+          const matchesEnteredArea = locationTerms.every((term) => matchesLocationTerm(term, feature));
+          return validCoordinates && inSouthAfrica && matchesEnteredArea;
         }));
-      } catch (error) {
+      } catch {
         if (!controller.signal.aborted) {
           setResults([]);
-          setSearchError("We couldn't load address suggestions. You can still enter the address manually.");
+          setSearchError("We couldn't load address suggestions. Check your connection or enter the address manually.");
         }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
-    }, 350);
+    }, 400);
 
     return () => {
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [query, address, focused]);
+  }, [query, address, addressParts, focused, hasLocationContext]);
 
   const handleSelect = (feature: PhotonFeature) => {
     const coordinates = feature.geometry?.coordinates;
     if (!coordinates) return;
     const p = feature.properties ?? {};
-    const selectedStreetNumber = p.housenumber || streetNumber.trim();
-    const selectedAddress = p.street || p.name || p.locality || p.district || p.city || address.trim();
-    const selectedCity = p.city || p.locality || p.district || city.trim();
+    const enteredNumber = getEnteredStreetNumber(address);
+    const street = p.street || p.name || "";
+    const firstLine = [enteredNumber || p.housenumber, street].filter(Boolean).join(" ") ||
+      addressParts[0];
+    const localityParts = [
+      p.suburb, p.neighbourhood, p.locality, p.city || p.district, p.state,
+      p.country || "South Africa",
+    ].filter(Boolean).filter((part, index, all) => all.indexOf(part) === index);
+    const selectedAddress = [firstLine, ...localityParts].filter(Boolean).join(", ");
+    const selectedCity = p.city || p.locality || p.district || addressParts[addressParts.length - 1] || "";
+
     onSelect({
-      streetNumber: selectedStreetNumber,
       address: selectedAddress,
       city: selectedCity,
       longitude: coordinates[0],
@@ -135,17 +172,7 @@ export default function AddressAutocomplete({
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>Street / building number *</Text>
-      <TextInput
-        value={streetNumber}
-        onChangeText={onStreetNumberChange}
-        placeholder="e.g. 123 or Unit 4"
-        placeholderTextColor="#94A3B8"
-        autoCorrect={false}
-        style={styles.input}
-        accessibilityLabel="Street or building number"
-      />
-      <Text style={styles.label}>Street name / building name *</Text>
+      <Text style={styles.label}>Full restaurant address *</Text>
       <TextInput
         value={address}
         onChangeText={(value) => {
@@ -153,38 +180,32 @@ export default function AddressAutocomplete({
           setFocused(true);
         }}
         onFocus={() => setFocused(true)}
-        placeholder="e.g. Marine Drive"
+        placeholder="e.g. 6 Marine Drive, Summerstrand, Gqeberha"
         placeholderTextColor="#94A3B8"
         autoCorrect={false}
+        autoCapitalize="words"
         style={styles.input}
-        accessibilityLabel="Restaurant physical address"
-      />
-      <Text style={styles.label}>City or suburb</Text>
-      <TextInput
-        value={city}
-        onChangeText={(value) => {
-          onCityChange(value);
-          setFocused(true);
-        }}
-        onFocus={() => setFocused(true)}
-        placeholder="City or suburb"
-        placeholderTextColor="#94A3B8"
-        style={styles.input}
-        accessibilityLabel="Restaurant city or suburb"
+        accessibilityLabel="Full restaurant address including street number, suburb and city"
       />
 
       {loading ? (
         <View style={styles.statusRow}>
           <ActivityIndicator size="small" color="#F97316" />
-          <Text style={styles.helper}>Finding matching locations...</Text>
+          <Text style={styles.helper}>Finding locations in South Africa...</Text>
         </View>
       ) : null}
 
       {searchError ? <Text style={styles.helper}>{searchError}</Text> : null}
 
+      {focused && hasLocationContext && !loading && results.length === 0 && !searchError ? (
+        <Text style={styles.helper}>
+          No matching location found in the suburb and city you entered. Check the spelling or adjust the address.
+        </Text>
+      ) : null}
+
       {focused && results.length > 0 ? (
         <View style={styles.suggestions}>
-          <Text style={styles.suggestionsHeading}>Suggested locations</Text>
+          <Text style={styles.suggestionsHeading}>Matching locations</Text>
           {results.map((feature, index) => (
             <Pressable
               key={`${feature.geometry?.coordinates?.join(",") ?? "place"}-${index}`}
@@ -204,7 +225,7 @@ export default function AddressAutocomplete({
       ) : null}
 
       <Text style={styles.helper}>
-        Enter the street or building number and street name. Suggestions may identify the road without identifying the exact building; verify the pin on the map before submitting if the address match is approximate.
+        Enter the street or building number, street name, suburb and city, separated by commas. Suggestions are restricted to South Africa and filtered against the area you entered.
       </Text>
     </View>
   );
