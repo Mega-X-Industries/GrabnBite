@@ -62,7 +62,8 @@ type DraftForm = {
 
 const applicationStepTitles = [
   "Restaurant information",
-  "Contact information",
+  "Business contact",
+  "Authorised representative",
   "Restaurant address & location",
   "Banking details",
   "Business documents",
@@ -282,7 +283,7 @@ export default function RestaurantApplicationEditScreen() {
         buildDraftPayload(form),
         token,
       );
-      setCurrentStep((step) => Math.min(7, step + 1));
+      setCurrentStep((step) => Math.min(8, step + 1));
     } catch (requestError: any) {
       logAppError("Auto-saving restaurant application before continuing", requestError);
       showError(getUserFacingError(requestError, {
@@ -432,8 +433,8 @@ export default function RestaurantApplicationEditScreen() {
           </View>
           <Text style={styles.title}>Restaurant application</Text>
           <Text style={styles.status}>Status: {application?.status ?? "Unknown"}</Text>
-          <Text style={styles.stepProgress}>Step {currentStep + 1} of 8 · {applicationStepTitles[currentStep]}</Text>
-          <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${((currentStep + 1) / 8) * 100}%` }]} /></View>
+          <Text style={styles.stepProgress}>Step {currentStep + 1} of 9 · {applicationStepTitles[currentStep]}</Text>
+          <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${((currentStep + 1) / 9) * 100}%` }]} /></View>
           <Text style={styles.helper}>
             Complete what you can. All fields and documents are optional.
           </Text>
@@ -461,21 +462,30 @@ export default function RestaurantApplicationEditScreen() {
 
         {currentStep === 1 && (
           <View>
-            <Text style={styles.sectionTitle}>Contact information</Text>
-                    <Field label="Business contact number" value={form.restaurantContactNumber} onChangeText={(value) => update("restaurantContactNumber", value)} keyboardType="phone-pad" />
-                    <Field label="Business email" value={form.businessEmail} onChangeText={(value) => update("businessEmail", value)} keyboardType="email-address" />
-                    <Text style={styles.label}>Authorised representative</Text>
-                    <Field label="Full name" value={form.representativeFullName} onChangeText={(value) => update("representativeFullName", value)} />
-                    <Field label="Position in business" value={form.representativePosition} onChangeText={(value) => update("representativePosition", value)} />
-                    <Field label="Mobile number" value={form.representativeMobileNumber} onChangeText={(value) => update("representativeMobileNumber", value)} keyboardType="phone-pad" />
-                    <Field label="Email address" value={form.representativeEmail} onChangeText={(value) => update("representativeEmail", value)} keyboardType="email-address" />
-                    <Choice label="I am authorised to represent this business" value={form.hasAuthorityToRepresent} onChange={(value) => update("hasAuthorityToRepresent", value)} />
-                    
-                    
+            <Text style={styles.sectionTitle}>Business contact</Text>
+            <Text style={styles.helper}>
+              These are the main contact details customers and GrubnBite can use to reach the restaurant.
+            </Text>
+            <Field label="Business telephone number" value={form.restaurantContactNumber} onChangeText={(value) => update("restaurantContactNumber", value)} keyboardType="phone-pad" />
+            <Field label="Business email" value={form.businessEmail} onChangeText={(value) => update("businessEmail", value)} keyboardType="email-address" />
           </View>
         )}
 
-        {currentStep === 2 && (
+        {currentStep === 3 && (
+          <View>
+            <Text style={styles.sectionTitle}>Authorised representative</Text>
+            <Text style={styles.helper}>
+              Provide the details of the person responsible for this application. These details are separate from the restaurant's business contact information.
+            </Text>
+            <Field label="Full name" value={form.representativeFullName} onChangeText={(value) => update("representativeFullName", value)} />
+            <Field label="Position in business" value={form.representativePosition} onChangeText={(value) => update("representativePosition", value)} />
+            <Field label="Mobile number" value={form.representativeMobileNumber} onChangeText={(value) => update("representativeMobileNumber", value)} keyboardType="phone-pad" />
+            <Field label="Email address" value={form.representativeEmail} onChangeText={(value) => update("representativeEmail", value)} keyboardType="email-address" />
+            <Choice label="I am authorised to represent this business" value={form.hasAuthorityToRepresent} onChange={(value) => update("hasAuthorityToRepresent", value)} />
+          </View>
+        )}
+
+        {currentStep === 3 && (
           <View>
             <Text style={styles.sectionTitle}>Restaurant address & location</Text>
                     <Field label="Physical address" value={form.physicalAddress} onChangeText={(value) => update("physicalAddress", value)} />
@@ -485,7 +495,7 @@ export default function RestaurantApplicationEditScreen() {
           </View>
         )}
 
-        {currentStep === 3 && (
+        {currentStep === 4 && (
           <View>
             <Text style={styles.sectionTitle}>Banking details</Text>
                     <Text style={styles.helper}>
@@ -577,7 +587,7 @@ export default function RestaurantApplicationEditScreen() {
           </View>
         )}
 
-        {currentStep === 4 && (
+        {currentStep === 5 && (
           <View>
             <Text style={styles.sectionTitle}>Business documents</Text>
                     <Text style={styles.helper}>
@@ -722,7 +732,7 @@ export default function RestaurantApplicationEditScreen() {
           </View>
         )}
 
-        {currentStep === 5 && (
+        {currentStep === 6 && (
           <View>
             <Text style={styles.sectionTitle}>Operating hours</Text>
                     <Text style={styles.helper}>
@@ -784,7 +794,7 @@ export default function RestaurantApplicationEditScreen() {
           </View>
         )}
 
-        {currentStep === 6 && (
+        {currentStep === 7 && (
           <View>
             <Text style={styles.sectionTitle}>Delivery & preparation</Text>
                     <Toggle label="Customer collection" value={form.offersCustomerCollection} onChange={(value) => update("offersCustomerCollection", value)} />
@@ -798,7 +808,7 @@ export default function RestaurantApplicationEditScreen() {
           </View>
         )}
 
-        {currentStep === 7 && (
+        {currentStep === 8 && (
           <View>
             <Text style={styles.sectionTitle}>Declaration & agreement</Text>
                     <View style={styles.commissionCard}>
@@ -844,7 +854,7 @@ export default function RestaurantApplicationEditScreen() {
               >
                 <Text style={styles.secondaryStepText}>Previous</Text>
               </Pressable>
-              {currentStep < 7 ? (
+              {currentStep < 8 ? (
                 <Pressable
                   style={[styles.nextStepButton, saving && styles.disabled]}
                   disabled={saving || submitting}
