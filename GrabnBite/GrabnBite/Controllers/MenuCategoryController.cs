@@ -108,10 +108,8 @@ namespace GrabnBite.Controllers
         [HttpGet]
         public async Task<IActionResult> GetCategories()
         {
-            var categories = await _context.MenuCategories
-                .ToListAsync();
-
-            var response = categories
+            var response = await _context.MenuCategories
+                .AsNoTracking()
                 .Select(c => new MenuCategoryResponseDto
                 {
                     MenuCategoryId = c.MenuCategoryId,
@@ -119,7 +117,32 @@ namespace GrabnBite.Controllers
                     Description = c.Description,
                     RestaurantId = c.RestaurantId
                 })
-                .ToList();
+                .ToListAsync();
+
+            return Ok(response);
+        }
+
+        // Fetch only the categories needed by a single restaurant's menu.
+        [AllowAnonymous]
+        [HttpGet("restaurant/{restaurantId}")]
+        public async Task<IActionResult> GetRestaurantCategories(int restaurantId)
+        {
+            if (restaurantId <= 0)
+            {
+                return BadRequest("A valid restaurantId is required.");
+            }
+
+            var response = await _context.MenuCategories
+                .AsNoTracking()
+                .Where(c => c.RestaurantId == restaurantId)
+                .Select(c => new MenuCategoryResponseDto
+                {
+                    MenuCategoryId = c.MenuCategoryId,
+                    Name = c.Name,
+                    Description = c.Description,
+                    RestaurantId = c.RestaurantId
+                })
+                .ToListAsync();
 
             return Ok(response);
         }
