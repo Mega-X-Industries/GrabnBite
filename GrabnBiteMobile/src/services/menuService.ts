@@ -146,11 +146,13 @@ export async function uploadMenuItemImage(
 ): Promise<MenuItem> {
   const formData = await createImageFormData(asset);
 
-  return apiRequest(
+  const updated = await apiRequest(
     `/api/MenuItem/restaurant/${restaurantId}/${menuItemId}/image`,
     { method: "POST", body: formData },
     token,
   );
+  invalidateApiCache(`/api/MenuItem/restaurant/${restaurantId}`);
+  return updated;
 }
 
 export async function deleteMenuItemImage(
@@ -158,9 +160,11 @@ export async function deleteMenuItemImage(
   menuItemId: number,
   token: string,
 ): Promise<MenuItem> {
-  return apiRequest(
+  const updated = await apiRequest(
     `/api/MenuItem/restaurant/${restaurantId}/${menuItemId}/image`,
     { method: "DELETE" },
     token,
   );
+  invalidateApiCache(`/api/MenuItem/restaurant/${restaurantId}`);
+  return updated;
 }
