@@ -518,7 +518,7 @@ export default function RestaurantApplicationEditScreen() {
             <Field label="City" value={form.city} onChangeText={(value) => update("city", value)} />
             <Text style={styles.label}>Pin your restaurant on the map</Text>
             <Text style={styles.mapHelper}>
-              Search for the address or tap the map to place the pin. Drag the pin to adjust its position.
+              Use the map to find the restaurant, zoom in, then tap to place the pin. Drag the pin to adjust its position. Enter the street address above.
             </Text>
             <LocationPicker
               latitude={form.latitude}
