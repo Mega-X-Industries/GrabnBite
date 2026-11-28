@@ -1357,6 +1357,13 @@ namespace GrabnBite.Migrations
 
                     b.Property<string>("PhysicalAddress")
                         .HasColumnType("text");
+                    
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double precision");
+
 
                     b.Property<string>("RegisteredBusinessName")
                         .HasMaxLength(200)
