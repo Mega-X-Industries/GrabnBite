@@ -133,7 +133,7 @@ export default function AddressAutocomplete({ address, onAddressChange, onSelect
   const query = useMemo(() => {
     const parts = [...addressParts];
     if (parts.length) {
-      parts[0] = parts[0].replace(/^(?:\\d+[A-Za-z]?(?:\\s*\\/\\s*\\d+[A-Za-z]?)?|Unit\\s+[A-Za-z0-9-]+|Suite\\s+[A-Za-z0-9-]+)\\s+/i, "");
+      parts[0] = parts[0].replace(/^(?:\d+[A-Za-z]?(?:\s*\/\s*\d+[A-Za-z]?)?|Unit\s+[A-Za-z0-9-]+|Suite\s+[A-Za-z0-9-]+)\s+/i, "");
     }
     return parts.join(", ");
   }, [addressParts]);
