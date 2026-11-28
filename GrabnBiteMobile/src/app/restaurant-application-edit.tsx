@@ -404,9 +404,6 @@ export default function RestaurantApplicationEditScreen() {
           <Text style={styles.backText}>‹  Applications</Text>
         </Pressable>
         <Text style={styles.title}>Restaurant application</Text>
-        <Text style={styles.subtitle}>
-          Reference: {application?.applicationReference ?? "Unavailable"}
-        </Text>
         <Text style={styles.status}>Status: {application?.status ?? "Unknown"}</Text>
         <Text style={styles.stepProgress}>Step {currentStep + 1} of 8 · {applicationStepTitles[currentStep]}</Text>
         <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${((currentStep + 1) / 8) * 100}%` }]} /></View>
