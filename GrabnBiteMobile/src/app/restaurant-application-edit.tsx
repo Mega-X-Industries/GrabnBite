@@ -124,7 +124,7 @@ const emptyForm: DraftForm = {
 
 export default function RestaurantApplicationEditScreen() {
   const { applicationId } = useLocalSearchParams<{ applicationId: string }>();
-  const { token, user, loading: authLoading } = useAuth();
+  const { token, user, loading: authLoading, logout } = useAuth();
   const { showError } = useErrorFeedback();
   const parsedApplicationId = Number(applicationId);
   const hasValidApplicationId = Number.isInteger(parsedApplicationId) && parsedApplicationId > 0;
@@ -147,6 +147,19 @@ export default function RestaurantApplicationEditScreen() {
   });
   const [error, setError] = useState("");
   const [currentStep, setCurrentStep] = useState(0);
+
+  const handleCancel = async () => {
+    try {
+      await logout();
+      router.replace("/login");
+    } catch (requestError) {
+      logAppError("Logging out from restaurant application", requestError);
+      showError({
+        title: "Unable to log out",
+        message: "Please try again.",
+      });
+    }
+  };
   useEffect(() => {
     if (authLoading) return;
     if (!token || user?.role !== "Restaurant") {
@@ -400,9 +413,14 @@ export default function RestaurantApplicationEditScreen() {
   return (
     <View style={styles.screen}>
       <View style={styles.header}>
-        <Pressable onPress={() => router.replace("/restaurant-profile")}>
-          <Text style={styles.backText}>‹  Applications</Text>
-        </Pressable>
+        <View style={styles.headerTopRow}>
+          <Pressable onPress={() => router.replace("/restaurant-profile")}>
+            <Text style={styles.backText}>‹  Applications</Text>
+          </Pressable>
+          <Pressable onPress={() => void handleCancel} accessibilityRole="button">
+            <Text style={styles.cancelText}>Cancel</Text>
+          </Pressable>
+        </View>
         <Text style={styles.title}>Restaurant application</Text>
         <Text style={styles.status}>Status: {application?.status ?? "Unknown"}</Text>
         <Text style={styles.stepProgress}>Step {currentStep + 1} of 8 · {applicationStepTitles[currentStep]}</Text>
@@ -917,7 +935,9 @@ function Choice({ label, value, onChange }: { label: string; value: boolean | nu
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "#F8FAFC" },
   header: { backgroundColor: "#071B2C", paddingHorizontal: 22, paddingTop: 54, paddingBottom: 22 },
+  headerTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   backText: { color: "#FDBA74", fontSize: 14, fontWeight: "700", marginBottom: 16 },
+  cancelText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700", paddingVertical: 8, paddingHorizontal: 4 },
   title: { color: "#FFFFFF", fontSize: 25, fontWeight: "800" },
   subtitle: { color: "#CBD5E1", fontSize: 13, marginTop: 8 },
   status: { color: "#FDBA74", fontSize: 12, fontWeight: "700", marginTop: 6 },
