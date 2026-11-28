@@ -67,14 +67,29 @@ namespace GrabnBite.Controllers
         [HttpGet]
         public async Task<IActionResult> GetRestaurants()
         {
-            var restaurants = await _context.Restaurants
-                .Include(r => r.RestaurantApplication)
+            var response = await _context.Restaurants
+                .AsNoTracking()
                 .Where(r => r.IsApproved && r.IsActive)
+                .Select(r => new RestaurantResponseDto
+                {
+                    RestaurantId = r.RestaurantId,
+                    Name = r.Name,
+                    Description = r.Description ?? string.Empty,
+                    PhoneNumber = r.PhoneNumber,
+                    Email = r.Email,
+                    Address = r.Address,
+                    Location = r.RestaurantApplication != null ? r.RestaurantApplication.City : null,
+                    ImageUrl = r.ImageUrl,
+                    Latitude = r.Latitude,
+                    Longitude = r.Longitude,
+                    IsOpen = r.IsOpen,
+                    IsApproved = r.IsApproved,
+                    AveragePreparationTimeMinutes = r.RestaurantApplication != null
+                        ? r.RestaurantApplication.AveragePreparationTimeMinutes
+                        : null,
+                    CreatedAt = r.CreatedAt
+                })
                 .ToListAsync();
-
-            var response = restaurants
-                .Select(MapRestaurantToResponse)
-                .ToList();
 
             return Ok(response);
         }
@@ -95,18 +110,38 @@ namespace GrabnBite.Controllers
             }
 
             var restaurant = await _context.Restaurants
-                .Include(r => r.RestaurantApplication)
-                .FirstOrDefaultAsync(r =>
+                .AsNoTracking()
+                .Where(r =>
                     r.RestaurantId == id &&
                     r.IsApproved &&
-                    r.IsActive);
+                    r.IsActive)
+                .Select(r => new RestaurantResponseDto
+                {
+                    RestaurantId = r.RestaurantId,
+                    Name = r.Name,
+                    Description = r.Description ?? string.Empty,
+                    PhoneNumber = r.PhoneNumber,
+                    Email = r.Email,
+                    Address = r.Address,
+                    Location = r.RestaurantApplication != null ? r.RestaurantApplication.City : null,
+                    ImageUrl = r.ImageUrl,
+                    Latitude = r.Latitude,
+                    Longitude = r.Longitude,
+                    IsOpen = r.IsOpen,
+                    IsApproved = r.IsApproved,
+                    AveragePreparationTimeMinutes = r.RestaurantApplication != null
+                        ? r.RestaurantApplication.AveragePreparationTimeMinutes
+                        : null,
+                    CreatedAt = r.CreatedAt
+                })
+                .FirstOrDefaultAsync();
 
             if (restaurant == null)
             {
                 return NotFound("Restaurant not found.");
             }
 
-            return Ok(MapRestaurantToResponse(restaurant));
+            return Ok(restaurant);
         }
 
         // =========================================================
