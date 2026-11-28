@@ -412,25 +412,24 @@ export default function RestaurantApplicationEditScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={styles.header}>
-        <View style={styles.headerTopRow}>
-          <Pressable onPress={() => router.replace("/restaurant-profile")}>
-            <Text style={styles.backText}>‹  Applications</Text>
-          </Pressable>
-          <Pressable onPress={() => void handleCancel()} accessibilityRole="button">
-            <Text style={styles.cancelText}>Cancel</Text>
-          </Pressable>
-        </View>
-        <Text style={styles.title}>Restaurant application</Text>
-        <Text style={styles.status}>Status: {application?.status ?? "Unknown"}</Text>
-        <Text style={styles.stepProgress}>Step {currentStep + 1} of 8 · {applicationStepTitles[currentStep]}</Text>
-        <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${((currentStep + 1) / 8) * 100}%` }]} /></View>
-        <Text style={styles.helper}>
-          Complete what you can. All fields and documents are optional.
-        </Text>
-      </View>
-
       <ScrollView key={currentStep} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <View style={styles.pageHeader}>
+          <View style={styles.headerTopRow}>
+            <Pressable onPress={() => router.replace("/restaurant-profile")}>
+              <Text style={styles.backText}>‹  Applications</Text>
+            </Pressable>
+            <Pressable onPress={() => void handleCancel()} accessibilityRole="button">
+              <Text style={styles.cancelText}>Cancel</Text>
+            </Pressable>
+          </View>
+          <Text style={styles.title}>Restaurant application</Text>
+          <Text style={styles.status}>Status: {application?.status ?? "Unknown"}</Text>
+          <Text style={styles.stepProgress}>Step {currentStep + 1} of 8 · {applicationStepTitles[currentStep]}</Text>
+          <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${((currentStep + 1) / 8) * 100}%` }]} /></View>
+          <Text style={styles.helper}>
+            Complete what you can. All fields and documents are optional.
+          </Text>
+        </View>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {application?.documentsRequestedMessage ? (
           <Text style={styles.notice}>Administrator request: {application.documentsRequestedMessage}</Text>
@@ -933,17 +932,16 @@ function Choice({ label, value, onChange }: { label: string; value: boolean | nu
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#F8FAFC" },
-  header: { backgroundColor: "#071B2C", paddingHorizontal: 22, paddingTop: 54, paddingBottom: 22 },
-  headerTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  backText: { color: "#FDBA74", fontSize: 14, fontWeight: "700", marginBottom: 16 },
-  cancelText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700", paddingVertical: 8, paddingHorizontal: 4 },
-  title: { color: "#FFFFFF", fontSize: 25, fontWeight: "800" },
-  subtitle: { color: "#CBD5E1", fontSize: 13, marginTop: 8 },
-  status: { color: "#FDBA74", fontSize: 12, fontWeight: "700", marginTop: 6 },
-  content: { width: "100%", maxWidth: 760, alignSelf: "center", padding: 20, paddingBottom: 50 },
-  stepProgress: { color: "#FDBA74", fontSize: 13, fontWeight: "800", marginTop: 14 },
-  progressTrack: { height: 5, backgroundColor: "#334155", borderRadius: 5, overflow: "hidden", marginTop: 8 },
+  screen: { flex: 1, backgroundColor: "#FFFFFF" },
+  content: { width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 20, paddingTop: 24, paddingBottom: 50 },
+  pageHeader: { backgroundColor: "#FFFFFF", paddingBottom: 18 },
+  headerTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
+  backText: { color: "#C2410C", fontSize: 14, fontWeight: "700" },
+  cancelText: { color: "#B91C1C", fontSize: 14, fontWeight: "700", paddingVertical: 8, paddingHorizontal: 4 },
+  title: { color: "#071B2C", fontSize: 25, fontWeight: "800" },
+  status: { color: "#C2410C", fontSize: 12, fontWeight: "700", marginTop: 6 },
+  stepProgress: { color: "#334155", fontSize: 13, fontWeight: "800", marginTop: 14 },
+  progressTrack: { height: 5, backgroundColor: "#E2E8F0", borderRadius: 5, overflow: "hidden", marginTop: 8 },
   progressFill: { height: 5, backgroundColor: "#F97316", borderRadius: 5 },
   stepNavigation: { marginTop: 20, gap: 10 },
   secondaryStepButton: { minHeight: 48, borderWidth: 1, borderColor: "#CBD5E1", backgroundColor: "#FFFFFF", borderRadius: 10, alignItems: "center", justifyContent: "center" },
