@@ -129,7 +129,6 @@ export default function AddressAutocomplete({ address, onAddressChange, onSelect
     () => address.split(",").map((part) => part.trim()).filter(Boolean),
     [address],
   );
-  const hasLocationContext = addressParts.length >= 3;
   const query = useMemo(() => {
     const parts = [...addressParts];
     if (parts.length) {
@@ -139,7 +138,7 @@ export default function AddressAutocomplete({ address, onAddressChange, onSelect
   }, [addressParts]);
 
   useEffect(() => {
-    if (!focused || !hasLocationContext || address.trim().length < 8) {
+    if (!focused || address.trim().length === 0) {
       setResults([]);
       setLoading(false);
       setSearchError("");
@@ -184,7 +183,7 @@ export default function AddressAutocomplete({ address, onAddressChange, onSelect
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [query, address, addressParts, focused, hasLocationContext]);
+  }, [query, address, addressParts, focused]);
 
   const handleSelect = (feature: PhotonFeature) => {
     const coordinates = feature.geometry?.coordinates;
@@ -236,7 +235,7 @@ export default function AddressAutocomplete({ address, onAddressChange, onSelect
 
       {searchError ? <Text style={styles.helper}>{searchError}</Text> : null}
 
-      {focused && hasLocationContext && !loading && results.length === 0 && !searchError ? (
+      {focused && address.trim().length > 0 && !loading && results.length === 0 && !searchError ? (
         <Text style={styles.helper}>
           No matching location found in the suburb and city you entered. Check the spelling or adjust the address.
         </Text>
@@ -264,7 +263,7 @@ export default function AddressAutocomplete({ address, onAddressChange, onSelect
       ) : null}
 
       <Text style={styles.helper}>
-        Enter the street or building number, street name, suburb and city, separated by commas. Suggestions are restricted to South Africa and filtered against the area you entered.
+        Suggestions start as soon as you type. Continue entering the street, suburb and city to narrow the results. Include the building number in the address you save.
       </Text>
     </View>
   );
