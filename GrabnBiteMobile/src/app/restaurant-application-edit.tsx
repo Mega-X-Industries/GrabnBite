@@ -331,7 +331,7 @@ export default function RestaurantApplicationEditScreen() {
         if (responseBody) {
           const parsedResponse = JSON.parse(responseBody);
           if (Array.isArray(parsedResponse.missingItems)) {
-            missingItemsMessage = `Complete these items before submitting: ${parsedResponse.missingItems.join(", ")}.`;
+            missingItemsMessage = `Before submitting, please: ${parsedResponse.missingItems.join(", ")}.`;
           }
         }
       } catch {
@@ -885,7 +885,6 @@ const styles = StyleSheet.create({
   checkmark: { color: "#FFFFFF", fontWeight: "900" },
   choiceText: { color: "#334155", fontSize: 14, flex: 1 },
   notice: { color: "#9A3412", backgroundColor: "#FFF7ED", borderRadius: 9, padding: 12, marginBottom: 12, lineHeight: 19 },
-  requiredNotice: { color: "#9A3412", backgroundColor: "#FFF7ED", borderWidth: 1, borderColor: "#FDBA74", borderRadius: 9, padding: 12, marginBottom: 14, lineHeight: 20, fontSize: 13, fontWeight: "600" },
   error: { color: "#B91C1C", backgroundColor: "#FEE2E2", borderRadius: 9, padding: 12, marginBottom: 14 },
   helper: { color: "#64748B", fontSize: 12, lineHeight: 18, marginTop: 18 },
   saveButton: { minHeight: 50, backgroundColor: "#F97316", borderRadius: 10, alignItems: "center", justifyContent: "center", marginTop: 18 },
