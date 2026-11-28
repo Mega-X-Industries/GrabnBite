@@ -41,8 +41,8 @@ export default function RestaurantCategoriesScreen() {
     try {
       const restaurant = await getMyRestaurant(token);
       setRestaurantId(restaurant.restaurantId);
-      const all = await getMenuCategories();
-      setCategories(all.filter((item) => item.restaurantId === restaurant.restaurantId));
+      const restaurantCategories = await getMenuCategories(restaurant.restaurantId);
+      setCategories(restaurantCategories);
       setError("");
     } catch (err) {
       logAppError("Restaurant categories operation", err);
