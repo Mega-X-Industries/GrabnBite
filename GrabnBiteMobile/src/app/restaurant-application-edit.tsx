@@ -471,7 +471,7 @@ export default function RestaurantApplicationEditScreen() {
           </View>
         )}
 
-        {currentStep === 3 && (
+        {currentStep === 2 && (
           <View>
             <Text style={styles.sectionTitle}>Authorised representative</Text>
             <Text style={styles.helper}>
