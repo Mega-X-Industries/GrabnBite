@@ -188,15 +188,41 @@ export default function AddressAutocomplete({ address, onAddressChange, onSelect
   const handleSelect = (feature: PhotonFeature) => {
     const coordinates = feature.geometry?.coordinates;
     if (!coordinates) return;
+
     const p = feature.properties ?? {};
     const enteredNumber = getEnteredStreetNumber(address);
     const street = p.street || p.name || "";
-    const firstLine = [enteredNumber || p.housenumber, street].filter(Boolean).join(" ") ||
-      addressParts[0];
-    // Preserve the suburb and city the owner typed. Photon may omit a suburb
-    // from its metadata even when the returned street coordinates are valid.
-    const selectedAddress = [firstLine, ...addressParts.slice(1)].filter(Boolean).join(", ");
-    const selectedCity = p.city || p.locality || p.district || addressParts[addressParts.length - 1] || "";
+    const firstLine = [enteredNumber || p.housenumber, street]
+      .filter(Boolean)
+      .join(" ") || addressParts[0];
+
+    // Complete the address with the location details returned by Photon.
+    // Keep user-entered locality terms as fallbacks when Photon omits them.
+    const localityParts = [
+      p.suburb,
+      p.neighbourhood,
+      ...addressParts.slice(1),
+      p.locality,
+      p.city || p.district,
+      p.state,
+    ].filter((part): part is string => Boolean(part?.trim()));
+
+    const uniqueLocalityParts: string[] = [];
+    const seenLocalityParts = new Set<string>();
+    for (const part of localityParts) {
+      const normalizedPart = normalize(part);
+      if (normalizedPart && !seenLocalityParts.has(normalizedPart)) {
+        uniqueLocalityParts.push(part.trim());
+        seenLocalityParts.add(normalizedPart);
+      }
+    }
+
+    const selectedAddress = [firstLine, ...uniqueLocalityParts]
+      .filter(Boolean)
+      .join(", ");
+    const selectedCity =
+      p.city || p.locality || p.district ||
+      addressParts[addressParts.length - 1] || "";
 
     onSelect({
       address: selectedAddress,
