@@ -2,13 +2,13 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import {useCallback, useEffect, useMemo, useState, useRef} from "react";
 import {
     ActivityIndicator,
-    Image,
     Pressable,
     ScrollView,
     StyleSheet,
     Text,
     View,
 } from "react-native";
+import { Image } from "expo-image";
 
 import { useAuth } from "../context/authContext";
 import { useErrorFeedback } from "../context/ErrorFeedbackContext";
@@ -53,15 +53,13 @@ export default function RestaurantScreen() {
       const [restaurantData, menuData, categoryData] = await Promise.all([
         getRestaurant(restaurantId),
         getRestaurantMenu(restaurantId),
-        getMenuCategories(),
+        getMenuCategories(restaurantId),
       ]);
 
       setError("");
       setRestaurant(restaurantData);
       setMenuItems(menuData.filter((item) => item.isAvailable));
-      setMenuCategories(
-        categoryData.filter((category) => category.restaurantId === restaurantId),
-      );
+      setMenuCategories(categoryData);
     } catch (err) {
       logAppError("Loading restaurant details and menu", err);
       setError("Unable to load restaurant. Please try again.");
@@ -213,7 +211,9 @@ export default function RestaurantScreen() {
             <Image
               source={{ uri: restaurant.imageUrl }}
               style={styles.restaurantImage}
-              resizeMode="cover"
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              transition={150}
             />
           ) : (
             <View style={[styles.restaurantImagePlaceholder, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -307,7 +307,7 @@ export default function RestaurantScreen() {
               {categoryItems.map((item) => (
                 <View key={item.menuItemId} style={[styles.menuCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                   {item.imageUrl ? (
-                    <Image source={{ uri: item.imageUrl }} style={styles.menuItemImage} resizeMode="cover" />
+                    <Image source={{ uri: item.imageUrl }} style={styles.menuItemImage} contentFit="cover" cachePolicy="memory-disk" transition={150} />
                   ) : null}
                   <View style={styles.menuInfo}>
                     <Text style={[styles.itemName, { color: colors.text }]} numberOfLines={1}>
