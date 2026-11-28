@@ -859,10 +859,10 @@ namespace GrabnBite.Controllers
         [StringLength(30)]
         public string? RestaurantContactNumber { get; set; }
 
-        [EmailAddress, StringLength(254)]
+        [StringLength(254)]
         public string? BusinessEmail { get; set; }
 
-        [Url, StringLength(500)]
+        [StringLength(500)]
         public string? WebsiteOrSocialMediaUrl { get; set; }
 
         [StringLength(200)]
@@ -874,7 +874,7 @@ namespace GrabnBite.Controllers
         [StringLength(30)]
         public string? RepresentativeMobileNumber { get; set; }
 
-        [EmailAddress, StringLength(254)]
+        [StringLength(254)]
         public string? RepresentativeEmail { get; set; }
 
         public bool? HasAuthorityToRepresent { get; set; }
