@@ -14,6 +14,7 @@ import {
 } from "react-native";
 
 import { useAuth } from "../context/authContext";
+import LocationPicker from "../components/LocationPicker";
 import { useErrorFeedback } from "../context/ErrorFeedbackContext";
 import { getUserFacingError, logAppError } from "../services/errorHandler";
 import {
@@ -37,6 +38,8 @@ type DraftForm = {
   restaurantCategory: string;
   physicalAddress: string;
   city: string;
+  latitude: number | null;
+  longitude: number | null;
   restaurantContactNumber: string;
   businessEmail: string;
   websiteOrSocialMediaUrl: string;
@@ -107,6 +110,8 @@ function buildDraftPayload(form: DraftForm): SaveRestaurantApplicationDraft {
     restaurantCategory: form.restaurantCategory,
     physicalAddress: form.physicalAddress,
     city: form.city,
+    latitude: form.latitude,
+    longitude: form.longitude,
     restaurantContactNumber: form.restaurantContactNumber,
     businessEmail: form.businessEmail.trim() || null,
     websiteOrSocialMediaUrl: form.websiteOrSocialMediaUrl.trim() || null,
@@ -138,6 +143,8 @@ const emptyForm: DraftForm = {
   restaurantCategory: "",
   physicalAddress: "",
   city: "",
+  latitude: null,
+  longitude: null,
   restaurantContactNumber: "",
   businessEmail: "",
   websiteOrSocialMediaUrl: "",
@@ -222,6 +229,8 @@ export default function RestaurantApplicationEditScreen() {
           restaurantCategory: result.restaurantCategory ?? "",
           physicalAddress: result.physicalAddress ?? "",
           city: result.city ?? "",
+          latitude: result.latitude ?? null,
+          longitude: result.longitude ?? null,
           restaurantContactNumber: result.restaurantContactNumber ?? "",
           businessEmail: result.businessEmail ?? "",
           websiteOrSocialMediaUrl: result.websiteOrSocialMediaUrl ?? "",
@@ -505,10 +514,24 @@ export default function RestaurantApplicationEditScreen() {
         {currentStep === 3 && (
           <View>
             <Text style={styles.sectionTitle}>Restaurant address & location</Text>
-                    <Field label="Physical address" value={form.physicalAddress} onChangeText={(value) => update("physicalAddress", value)} />
-                    <Field label="City" value={form.city} onChangeText={(value) => update("city", value)} />
-                    
-                    
+            <Field label="Physical address" value={form.physicalAddress} onChangeText={(value) => update("physicalAddress", value)} />
+            <Field label="City" value={form.city} onChangeText={(value) => update("city", value)} />
+            <Text style={styles.label}>Pin your restaurant on the map</Text>
+            <Text style={styles.mapHelper}>
+              Search for the address or tap the map to place the pin. Drag the pin to adjust its position.
+            </Text>
+            <LocationPicker
+              latitude={form.latitude}
+              longitude={form.longitude}
+              onLocationChange={(latitude, longitude) =>
+                setForm((current) => ({ ...current, latitude, longitude }))
+              }
+            />
+            <Text style={styles.coordinateText}>
+              {form.latitude !== null && form.longitude !== null
+                ? `Selected location: ${form.latitude.toFixed(6)}, ${form.longitude.toFixed(6)}`
+                : "No map location selected. You can leave this blank."}
+            </Text>
           </View>
         )}
 
@@ -1044,6 +1067,8 @@ const styles = StyleSheet.create({
   notice: { color: "#9A3412", backgroundColor: "#FFF7ED", borderRadius: 9, padding: 12, marginBottom: 12, lineHeight: 19 },
   error: { color: "#B91C1C", backgroundColor: "#FEE2E2", borderRadius: 9, padding: 12, marginBottom: 14 },
   helper: { color: "#64748B", fontSize: 12, lineHeight: 18, marginTop: 18 },
+  mapHelper: { color: "#64748B", fontSize: 12, lineHeight: 18, marginBottom: 10 },
+  coordinateText: { color: "#64748B", fontSize: 11, marginTop: 8 },
   saveButton: { minHeight: 50, backgroundColor: "#F97316", borderRadius: 10, alignItems: "center", justifyContent: "center", marginTop: 18 },
   submitButton: { minHeight: 50, backgroundColor: "#0F766E", borderRadius: 10, alignItems: "center", justifyContent: "center", marginTop: 12 },
   saveText: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },
