@@ -119,26 +119,6 @@ export default function RestaurantProfileScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={styles.header}>
-        <View style={styles.headerActions}>
-          <Pressable onPress={() => router.replace("/restaurant-dashboard")}>
-            <Text style={styles.backText}>‹  Dashboard</Text>
-          </Pressable>
-          <Pressable
-            style={styles.logoutButton}
-            onPress={() => void handleLogout()}
-            accessibilityRole="button"
-            accessibilityLabel="Log out and return to login"
-          >
-            <Text style={styles.logoutButtonText}>Back to login</Text>
-          </Pressable>
-        </View>
-        <Text style={styles.title}>Restaurant partner applications</Text>
-        <Text style={styles.subtitle}>
-          Applications are saved against your account. You can have more than one restaurant application.
-        </Text>
-      </View>
-
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={
@@ -151,6 +131,25 @@ export default function RestaurantProfileScreen() {
           />
         }
       >
+        <View style={styles.header}>
+          <View style={styles.headerActions}>
+            <Pressable onPress={() => router.replace("/restaurant-dashboard")}>
+              <Text style={styles.backText}>‹  Dashboard</Text>
+            </Pressable>
+            <Pressable
+              style={styles.logoutButton}
+              onPress={() => void handleLogout()}
+              accessibilityRole="button"
+              accessibilityLabel="Log out and return to login"
+            >
+              <Text style={styles.logoutButtonText}>Back to login</Text>
+            </Pressable>
+          </View>
+          <Text style={styles.title}>Restaurant partner applications</Text>
+          <Text style={styles.subtitle}>
+            Applications are saved against your account. You can have more than one restaurant application.
+          </Text>
+        </View>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <Pressable
           style={[styles.newApplicationButton, creatingApplication && styles.disabled]}
@@ -261,15 +260,15 @@ function formatStatus(status: string) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#F8FAFC" },
-  header: { backgroundColor: "#071B2C", paddingHorizontal: 22, paddingTop: 54, paddingBottom: 24 },
+  screen: { flex: 1, backgroundColor: "#FFFFFF" },
+  header: { backgroundColor: "#FFFFFF", paddingBottom: 18, marginBottom: 4 },
   headerActions: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 6 },
   logoutButton: { minHeight: 38, paddingHorizontal: 14, borderRadius: 9, backgroundColor: "#F97316", alignItems: "center", justifyContent: "center" },
   logoutButtonText: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
-  backText: { color: "#FDBA74", fontSize: 14, fontWeight: "700", marginBottom: 18 },
-  title: { color: "#FFFFFF", fontSize: 25, fontWeight: "800" },
-  subtitle: { color: "#CBD5E1", fontSize: 14, lineHeight: 20, marginTop: 7 },
-  content: { width: "100%", maxWidth: 760, alignSelf: "center", padding: 20, paddingBottom: 50 },
+  backText: { color: "#C2410C", fontSize: 14, fontWeight: "700", paddingVertical: 10 },
+  title: { color: "#071B2C", fontSize: 25, fontWeight: "800" },
+  subtitle: { color: "#64748B", fontSize: 14, lineHeight: 20, marginTop: 7 },
+  content: { width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 20, paddingTop: 24, paddingBottom: 50 },
   newApplicationButton: { minHeight: 48, borderRadius: 10, backgroundColor: "#F97316", alignItems: "center", justifyContent: "center", paddingHorizontal: 14, marginBottom: 16 },
   newApplicationButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
   disabled: { opacity: 0.6 },
@@ -286,6 +285,6 @@ const styles = StyleSheet.create({
   editButton: { minHeight: 44, borderRadius: 9, backgroundColor: "#F97316", alignItems: "center", justifyContent: "center", marginTop: 16 },
   editButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
   secondaryButtonText: { color: "#334155", fontSize: 14, fontWeight: "700" },
-  center: { flex: 1, backgroundColor: "#F8FAFC", justifyContent: "center", alignItems: "center", padding: 24 },
+  center: { flex: 1, backgroundColor: "#FFFFFF", justifyContent: "center", alignItems: "center", padding: 24 },
   muted: { color: "#64748B", textAlign: "center", lineHeight: 20, marginTop: 12 },
 });
