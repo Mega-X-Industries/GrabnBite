@@ -127,78 +127,76 @@ namespace GrabnBite.Controllers
 
             var application = await _context.RestaurantApplications
                 .AsNoTracking()
-                .Include(item => item.OperatingHours)
-                .Include(item => item.Documents)
-                .Include(item => item.BankingDetails)
-                .FirstOrDefaultAsync(
-                    item => item.RestaurantApplicationId == id && item.UserId == userId,
-                    cancellationToken);
+                .Where(item => item.RestaurantApplicationId == id && item.UserId == userId)
+                .Select(item => new
+                {
+                    item.RestaurantApplicationId,
+                    item.ApplicationReference,
+                    status = item.Status.ToString(),
+                    item.TradingName,
+                    item.RegisteredBusinessName,
+                    item.CipcRegistrationNumber,
+                    item.RestaurantCategory,
+                    item.PhysicalAddress,
+                    item.City,
+                    item.RestaurantContactNumber,
+                    item.BusinessEmail,
+                    item.WebsiteOrSocialMediaUrl,
+                    item.RepresentativeFullName,
+                    item.RepresentativePosition,
+                    item.RepresentativeMobileNumber,
+                    item.RepresentativeEmail,
+                    item.HasAuthorityToRepresent,
+                    item.OffersCustomerCollection,
+                    item.OffersRestaurantDelivery,
+                    item.OffersGrubnBiteDelivery,
+                    item.AveragePreparationTimeMinutes,
+                    item.MaximumDeliveryDistanceKm,
+                    item.DeliveryInstructions,
+                    item.CommissionOfferAccepted,
+                    item.SubmittedAt,
+                    item.DocumentsRequestedMessage,
+                    item.RejectionReason,
+                    item.AdminComments,
+                    item.CreatedAt,
+                    item.UpdatedAt,
+                    operatingHours = item.OperatingHours
+                        .OrderBy(hour => hour.DayOfWeek)
+                        .Select(hour => new
+                        {
+                            dayOfWeek = hour.DayOfWeek.ToString(),
+                            hour.IsOpen,
+                            openingTime = hour.OpeningTime.HasValue
+                                ? hour.OpeningTime.Value.ToString("HH:mm")
+                                : null,
+                            closingTime = hour.ClosingTime.HasValue
+                                ? hour.ClosingTime.Value.ToString("HH:mm")
+                                : null
+                        })
+                        .ToList(),
+                    documents = item.Documents.Select(document => new
+                    {
+                        document.RestaurantDocumentId,
+                        documentType = document.DocumentType.ToString(),
+                        document.DocumentDescription,
+                        document.OriginalFileName,
+                        document.ContentType,
+                        document.FileSize,
+                        verificationStatus = document.VerificationStatus.ToString(),
+                        document.AdminComment,
+                        document.UploadedAt
+                    }).ToList(),
+                    bankingDetailsProvided = item.BankingDetails != null &&
+                        !string.IsNullOrWhiteSpace(item.BankingDetails.AccountNumberEncrypted)
+                })
+                .FirstOrDefaultAsync(cancellationToken);
 
             if (application == null)
             {
                 return NotFound("Restaurant application not found.");
             }
 
-            return Ok(new
-            {
-                application.RestaurantApplicationId,
-                application.ApplicationReference,
-                status = application.Status.ToString(),
-                application.TradingName,
-                application.RegisteredBusinessName,
-                application.CipcRegistrationNumber,
-                application.RestaurantCategory,
-                application.PhysicalAddress,
-                application.City,
-                application.RestaurantContactNumber,
-                application.BusinessEmail,
-                application.WebsiteOrSocialMediaUrl,
-                application.RepresentativeFullName,
-                application.RepresentativePosition,
-                application.RepresentativeMobileNumber,
-                application.RepresentativeEmail,
-                application.HasAuthorityToRepresent,
-                application.OffersCustomerCollection,
-                application.OffersRestaurantDelivery,
-                application.OffersGrubnBiteDelivery,
-                application.AveragePreparationTimeMinutes,
-                application.MaximumDeliveryDistanceKm,
-                application.DeliveryInstructions,
-                application.CommissionOfferAccepted,
-                application.SubmittedAt,
-                application.DocumentsRequestedMessage,
-                application.RejectionReason,
-                application.AdminComments,
-                application.CreatedAt,
-                application.UpdatedAt,
-                operatingHours = application.OperatingHours
-                    .OrderBy(hour => hour.DayOfWeek)
-                    .Select(hour => new
-                    {
-                        dayOfWeek = hour.DayOfWeek.ToString(),
-                        hour.IsOpen,
-                        openingTime = hour.OpeningTime.HasValue
-                            ? hour.OpeningTime.Value.ToString("HH:mm")
-                            : null,
-                        closingTime = hour.ClosingTime.HasValue
-                            ? hour.ClosingTime.Value.ToString("HH:mm")
-                            : null
-                    }),
-                documents = application.Documents.Select(document => new
-                {
-                    document.RestaurantDocumentId,
-                    documentType = document.DocumentType.ToString(),
-                    document.DocumentDescription,
-                    document.OriginalFileName,
-                    document.ContentType,
-                    document.FileSize,
-                    verificationStatus = document.VerificationStatus.ToString(),
-                    document.AdminComment,
-                    document.UploadedAt
-                }),
-                bankingDetailsProvided = application.BankingDetails != null &&
-                    !string.IsNullOrWhiteSpace(application.BankingDetails.AccountNumberEncrypted)
-            });
+            return Ok(application);
         }
 
         // POST: api/RestaurantApplication/{id}/documents
