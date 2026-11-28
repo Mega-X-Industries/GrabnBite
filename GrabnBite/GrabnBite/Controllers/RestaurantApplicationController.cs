@@ -139,6 +139,8 @@ namespace GrabnBite.Controllers
                     item.RestaurantCategory,
                     item.PhysicalAddress,
                     item.City,
+                    item.Latitude,
+                    item.Longitude,
                     item.RestaurantContactNumber,
                     item.BusinessEmail,
                     item.WebsiteOrSocialMediaUrl,
@@ -623,6 +625,21 @@ namespace GrabnBite.Controllers
                     "Preparation time must be between 1 and 600 minutes.");
             }
 
+            if (request.Latitude is < -90 or > 90)
+            {
+                ModelState.AddModelError(nameof(request.Latitude), "Latitude must be between -90 and 90.");
+            }
+
+            if (request.Longitude is < -180 or > 180)
+            {
+                ModelState.AddModelError(nameof(request.Longitude), "Longitude must be between -180 and 180.");
+            }
+
+            if (request.Latitude.HasValue != request.Longitude.HasValue)
+            {
+                ModelState.AddModelError(nameof(request.Latitude), "Select both map coordinates or leave both blank.");
+            }
+
             if (request.MaximumDeliveryDistanceKm is < 0 or > 500)
             {
                 ModelState.AddModelError(
@@ -688,6 +705,8 @@ namespace GrabnBite.Controllers
             application.RestaurantCategory = request.RestaurantCategory?.Trim();
             application.PhysicalAddress = request.PhysicalAddress?.Trim();
             application.City = request.City?.Trim();
+            application.Latitude = request.Latitude;
+            application.Longitude = request.Longitude;
             application.RestaurantContactNumber = request.RestaurantContactNumber?.Trim();
             application.BusinessEmail = request.BusinessEmail?.Trim();
             application.WebsiteOrSocialMediaUrl = request.WebsiteOrSocialMediaUrl?.Trim();
@@ -855,6 +874,9 @@ namespace GrabnBite.Controllers
 
         [StringLength(100)]
         public string? City { get; set; }
+
+        public double? Latitude { get; set; }
+        public double? Longitude { get; set; }
 
         [StringLength(30)]
         public string? RestaurantContactNumber { get; set; }
