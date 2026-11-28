@@ -711,7 +711,7 @@ namespace GrabnBite.Controllers
         }
 
         // POST: api/RestaurantApplication/{id}/submit
-        // Submission is only allowed after all required information is complete.
+        // Submission is allowed with optional application details; email verification remains required.
         [HttpPost("{id:int}/submit")]
         public async Task<IActionResult> SubmitApplication(
             int id,
@@ -736,60 +736,13 @@ namespace GrabnBite.Controllers
                 and not RestaurantApplicationStatus.DocumentsRequired)
                 return Conflict("This application cannot be submitted in its current status.");
 
-            var missingItems = new List<string>();
-            void Require(bool condition, string label)
-            {
-                if (!condition) missingItems.Add(label);
-            }
-
-            Require(application.User.IsEmailVerified, "Verify your account email address");
-            Require(!string.IsNullOrWhiteSpace(application.TradingName), "Trading name");
-            Require(!string.IsNullOrWhiteSpace(application.RegisteredBusinessName), "Registered business name");
-            Require(!string.IsNullOrWhiteSpace(application.CipcRegistrationNumber), "CIPC registration number");
-            Require(!string.IsNullOrWhiteSpace(application.RestaurantCategory), "Restaurant category");
-            Require(!string.IsNullOrWhiteSpace(application.PhysicalAddress), "Physical address");
-            Require(!string.IsNullOrWhiteSpace(application.City), "City");
-            Require(!string.IsNullOrWhiteSpace(application.RestaurantContactNumber), "Restaurant contact number");
-            Require(!string.IsNullOrWhiteSpace(application.BusinessEmail), "Business email");
-            Require(!string.IsNullOrWhiteSpace(application.RepresentativeFullName), "Authorised representative name");
-            Require(!string.IsNullOrWhiteSpace(application.RepresentativePosition), "Representative position");
-            Require(!string.IsNullOrWhiteSpace(application.RepresentativeMobileNumber), "Representative mobile number");
-            Require(!string.IsNullOrWhiteSpace(application.RepresentativeEmail), "Representative email");
-            Require(application.HasAuthorityToRepresent == true, "Confirmation of authority to represent the business");
-            Require(
-                application.OffersCustomerCollection == true ||
-                application.OffersRestaurantDelivery == true ||
-                application.OffersGrubnBiteDelivery == true,
-                "At least one fulfilment option");
-            Require(application.AveragePreparationTimeMinutes is >= 1 and <= 600, "Valid average preparation time");
-            Require(application.CommissionOfferAccepted == true, "Acceptance of the commission terms");
-            Require(application.OperatingHours.Any(hour => hour.IsOpen), "At least one operating day");
-
-            var requiredDocuments = new[]
-            {
-                RestaurantDocumentType.CipcCertificate,
-                RestaurantDocumentType.FoodPremisesCertificate,
-                RestaurantDocumentType.IdentityOrAuthority,
-                RestaurantDocumentType.BankConfirmation
-            };
-
-            foreach (var requiredDocument in requiredDocuments)
-            {
-                if (!application.Documents.Any(document => document.DocumentType == requiredDocument))
-                    missingItems.Add($"{requiredDocument} document");
-            }
-
-            Require(
-                application.BankingDetails != null &&
-                !string.IsNullOrWhiteSpace(application.BankingDetails.AccountNumberEncrypted),
-                "Payout banking details");
-
-            if (missingItems.Count > 0)
+            // Application fields, operating hours, documents and banking details are optional
+            // at submission. Account email verification remains an account-level prerequisite.
+            if (!application.User.IsEmailVerified)
             {
                 return BadRequest(new
                 {
-                    message = "Complete the following items before submitting your application.",
-                    missingItems
+                    message = "Verify your account email address before submitting your application."
                 });
             }
 
