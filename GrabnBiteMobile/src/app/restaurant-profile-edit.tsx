@@ -25,9 +25,12 @@ import {
   uploadRestaurantImage,
 } from "../services/restaurantService";
 import { Restaurant } from "../types/restaurant";
+import { AppThemeColors, useThemePreference } from "../context/ThemeContext";
 import AddressAutocomplete from "../components/AddressAutocomplete";
 
 export default function RestaurantProfileEditScreen() {
+  const { theme } = useThemePreference();
+  const colors = AppThemeColors[theme];
   const { user, token, loading: authLoading } = useAuth();
   const { showError } = useErrorFeedback();
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
@@ -304,7 +307,7 @@ export default function RestaurantProfileEditScreen() {
   if (authLoading || loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#F97316" />
+        <ActivityIndicator size="large" color={colors.accent} />
         <Text style={styles.muted}>Loading profile...</Text>
       </View>
     );
@@ -324,16 +327,17 @@ export default function RestaurantProfileEditScreen() {
   }
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()}>
-          <Text style={styles.back}>‹ Back</Text>
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <View style={[styles.header, { backgroundColor: colors.header }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={[styles.backButton, { backgroundColor: colors.accentSoft }]}>
+          <Text style={[styles.backText, { color: colors.accent }]}>‹</Text>
         </Pressable>
-        <Text style={styles.heading}>Edit restaurant profile</Text>
+        <Text style={[styles.heading, { color: colors.accent }]}>Edit Restaurant Profile</Text>
       </View>
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
         <Field label="Restaurant name *" value={name} onChangeText={setName} />
         <Field
@@ -410,13 +414,13 @@ export default function RestaurantProfileEditScreen() {
             <Text style={styles.imageError}>{imageUploadError}</Text>
           ) : null}
         </View>
-        <View style={styles.openRow}>
+        <View style={[styles.openRow, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
           <View style={{ flex: 1 }}>
             <Text style={styles.label}>Accepting orders (open)</Text>
           </View>
           <Switch value={isOpen} onValueChange={setIsOpen} />
         </View>
-        <View style={styles.notice}>
+        <View style={[styles.notice, { backgroundColor: colors.accentSoft, borderColor: colors.border }]}>
           <Text style={styles.noticeText}>
             {restaurant.isApproved
               ? "Your restaurant is approved."
@@ -476,24 +480,21 @@ function Field({
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#F8FAFC" },
-  header: {
-    backgroundColor: "#F8FAFC",
-    paddingHorizontal: 22,
-    paddingTop: 18,
-    paddingBottom: 8,
-  },
-  back: { color: "#F97316", fontWeight: "700", marginBottom: 6 },
-  heading: { color: "#071B2C", fontSize: 22, fontWeight: "800" },
+  screen: { flex: 1 },
+  header: { paddingTop: 24, paddingBottom: 24, paddingHorizontal: 20, flexDirection: "row", alignItems: "center" },
+  backButton: { width: 42, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center", marginRight: 12 },
+  backText: { fontSize: 34, lineHeight: 38, marginTop: -4, fontWeight: "600" },
+  heading: { flex: 1, fontSize: 25, fontWeight: "800" },
   content: {
     width: "100%",
     maxWidth: 760,
     alignSelf: "center",
-    padding: 20,
+    paddingHorizontal: 20,
+    paddingTop: 0,
     paddingBottom: 50,
   },
   field: { marginBottom: 15 },
-  label: { color: "#071B2C", fontSize: 14, fontWeight: "700", marginBottom: 7 },
+  label: { color: "#102A43", fontSize: 14, fontWeight: "700", marginBottom: 7 },
   input: {
     minHeight: 48,
     borderWidth: 1,
@@ -501,7 +502,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: "#FFFFFF",
     paddingHorizontal: 14,
-    color: "#071B2C",
+    color: "#102A43",
     fontSize: 15,
   },
   multiline: { minHeight: 86, paddingTop: 12 },
@@ -514,7 +515,9 @@ const styles = StyleSheet.create({
   },
   imageSection: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#E1E8EF",
+    borderRadius: 14,
     padding: 15,
     marginBottom: 16,
   },
@@ -539,7 +542,9 @@ const styles = StyleSheet.create({
   imageError: { color: "#B91C1C", fontSize: 13, lineHeight: 18, marginTop: 8 },
   openRow: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#E1E8EF",
+    borderRadius: 14,
     padding: 15,
     flexDirection: "row",
     alignItems: "center",
