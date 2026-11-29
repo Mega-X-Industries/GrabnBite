@@ -58,9 +58,6 @@ export default function AccountScreen() {
         {/* Header */}
         <View style={[styles.header, { backgroundColor: colors.header }]}>
           <Text style={[styles.headerTitle, { color: colors.headerText }]}>My Account</Text>
-          <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
-            Manage your GrabnBite account
-          </Text>
         </View>
 
         {/* Profile */}
@@ -88,7 +85,6 @@ export default function AccountScreen() {
 
         {/* Account options */}
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.accent }]}>My GrabnBite</Text>
 
           <Pressable
             style={[styles.option, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}
@@ -99,9 +95,6 @@ export default function AccountScreen() {
             </View>
             <View style={styles.optionContent}>
               <Text style={[styles.optionTitle, { color: colors.text }]}>Personal Account</Text>
-              <Text style={[styles.optionSubtitle, { color: colors.textSecondary }]}>
-                Update your details, email, password and profile picture
-              </Text>
             </View>
             <Text style={[styles.arrow, { color: colors.accent }]}>›</Text>
           </Pressable>
@@ -116,9 +109,6 @@ export default function AccountScreen() {
 
             <View style={styles.optionContent}>
               <Text style={[styles.optionTitle, { color: colors.text }]}>My Orders</Text>
-              <Text style={[styles.optionSubtitle, { color: colors.textSecondary }]}>
-                View your current and previous orders
-              </Text>
             </View>
 
             <Text style={[styles.arrow, { color: colors.accent }]}>›</Text>
@@ -134,9 +124,6 @@ export default function AccountScreen() {
 
             <View style={styles.optionContent}>
               <Text style={[styles.optionTitle, { color: colors.text }]}>My Addresses</Text>
-              <Text style={[styles.optionSubtitle, { color: colors.textSecondary }]}>
-                Manage your delivery addresses
-              </Text>
             </View>
 
             <Text style={[styles.arrow, { color: colors.accent }]}>›</Text>
@@ -144,7 +131,6 @@ export default function AccountScreen() {
         </View>
 
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.accent }]}>Preferences</Text>
           <Pressable
             style={[styles.option, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}
             onPress={() => router.push("/settings")}
@@ -152,7 +138,6 @@ export default function AccountScreen() {
             <View style={styles.optionIcon}><Text>{isDark ? "🌙" : "🎨"}</Text></View>
             <View style={styles.optionContent}>
               <Text style={[styles.optionTitle, { color: colors.text }]}>Settings</Text>
-              <Text style={[styles.optionSubtitle, { color: colors.textSecondary }]}>Change light and dark appearance</Text>
             </View>
             <Text style={styles.arrow}>›</Text>
           </Pressable>
@@ -190,12 +175,6 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 28,
     fontWeight: "800",
-  },
-
-  headerSubtitle: {
-    color: "#CBD5E1",
-    fontSize: 14,
-    marginTop: 5,
   },
 
   profileCard: {
@@ -262,13 +241,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
 
-  sectionTitle: {
-    color: "#172033",
-    fontSize: 18,
-    fontWeight: "800",
-    marginBottom: 12,
-  },
-
   option: {
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
@@ -298,12 +270,6 @@ const styles = StyleSheet.create({
     color: "#172033",
     fontSize: 15,
     fontWeight: "800",
-  },
-
-  optionSubtitle: {
-    color: "#64748B",
-    fontSize: 12,
-    marginTop: 3,
   },
 
   arrow: {
