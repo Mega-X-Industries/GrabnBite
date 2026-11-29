@@ -282,9 +282,6 @@ export default function AccountSettingsScreen() {
           <Text style={[styles.backButtonText, { color: colors.accent }]}>‹</Text>
         </Pressable>
         <Text style={[styles.heading, { color: colors.accent }]}>My Account</Text>
-        <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
-          Update your details, email, password and profile picture
-        </Text>
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {(message || error) ? (
@@ -418,7 +415,6 @@ const styles = StyleSheet.create({
   backButton: { width: 42, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   backButtonText: { fontSize: 34, lineHeight: 38, marginTop: -4, fontWeight: "600" },
   heading: { flex: 1, fontSize: 25, fontWeight: "800" },
-  headerSubtitle: { fontSize: 13, marginTop: 6 },
   content: { width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 20, paddingTop: 0, paddingBottom: 60 },
   feedback: { borderRadius: 10, padding: 13, marginBottom: 14 },
   section: { borderWidth: 1, borderRadius: 15, padding: 16, marginBottom: 16 },
