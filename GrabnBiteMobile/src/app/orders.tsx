@@ -166,21 +166,14 @@ export default function OrdersScreen() {
         }
       >
         <View style={styles.header}>
-          <Pressable style={styles.backButton} onPress={() => router.back()}>
-            <Text style={styles.backIcon}>‹</Text>
+          <Pressable onPress={() => router.back()}>
+            <Text style={styles.backText}>‹ Back</Text>
           </Pressable>
-
-          <View>
-            <Text style={styles.title}>My Orders</Text>
-
-            <Text style={styles.subtitle}>
-              View and track your GrabnBite orders
-            </Text>
-          </View>
+          <Text style={styles.title}>My Orders</Text>
         </View>
 
         {error ? (
-          <View style={styles.errorCard}>
+          <View style={[styles.errorCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
             <Text style={styles.errorTitle}>Unable to load orders</Text>
 
             <Text style={styles.errorText}>{error}</Text>
@@ -190,7 +183,7 @@ export default function OrdersScreen() {
             </Pressable>
           </View>
         ) : orders.length === 0 ? (
-          <View style={styles.emptyCard}>
+          <View style={[styles.emptyCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
             <Text style={styles.emptyIcon}>📦</Text>
 
             <Text style={styles.emptyTitle}>No orders yet</Text>
@@ -215,7 +208,7 @@ export default function OrdersScreen() {
                 {activeOrders.map((order) => (
                   <Pressable
                     key={order.orderId}
-                    style={styles.orderCard}
+                    style={[styles.orderCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}
                     onPress={() => openOrder(order.orderId)}
                   >
                     <View style={styles.orderTop}>
@@ -334,16 +327,14 @@ export default function OrdersScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F7F8FA",
-  },
+  container: { flex: 1, backgroundColor: "#F8FAFC" },
 
   content: {
     width: "100%",
     maxWidth: 760,
     alignSelf: "center",
     padding: 20,
+    paddingTop: 20,
     paddingBottom: 50,
   },
 
@@ -362,32 +353,15 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 20,
+    marginBottom: 18,
+    gap: 8,
   },
 
-  backButton: {
-    paddingVertical: 4,
-    paddingRight: 12,
-  },
+  backText: { color: "#F97316", fontWeight: "700", marginBottom: 6, fontSize: 14 },
 
-  backIcon: {
-    fontSize: 28,
-    color: "#F97316",
-    lineHeight: 32,
-    fontWeight: "700",
-  },
+  title: { fontSize: 22, fontWeight: "800", color: "#071B2C" },
 
-  title: {
-    fontSize: 22,
-    fontWeight: "800",
-    color: "#071B2C",
-  },
 
-  subtitle: {
-    marginTop: 3,
-    color: "#777",
-    fontSize: 14,
-  },
 
   section: {
     marginBottom: 25,
@@ -400,12 +374,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
 
-  orderCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 18,
-    padding: 18,
-    marginBottom: 12,
-  },
+  orderCard: { borderWidth: 1, borderRadius: 14, padding: 16, marginBottom: 12 },
 
   orderTop: {
     flexDirection: "row",
@@ -481,9 +450,9 @@ const styles = StyleSheet.create({
   },
 
   emptyCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 18,
-    padding: 30,
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 24,
     alignItems: "center",
     marginTop: 20,
   },
@@ -520,9 +489,9 @@ const styles = StyleSheet.create({
   },
 
   errorCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 18,
-    padding: 25,
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 24,
     alignItems: "center",
   },
 
