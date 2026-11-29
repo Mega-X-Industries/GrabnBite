@@ -163,7 +163,9 @@ export default function RestaurantDashboardScreen() {
         </View>
       </View>
 
-      <RestaurantSettingsSheet visible={settingsVisible} onClose={() => setSettingsVisible(false)} />\n\n      <ScrollView\n        contentContainerStyle={styles.content}
+      <RestaurantSettingsSheet visible={settingsVisible} onClose={() => setSettingsVisible(false)} />
+
+      <ScrollView\n        contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={refreshOrders} />
         }
