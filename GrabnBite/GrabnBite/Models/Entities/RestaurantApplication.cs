@@ -18,6 +18,8 @@ namespace GrabnBite.Models.Entities
         public string? RestaurantCategory { get; set; }
         public string? PhysicalAddress { get; set; }
         public string? City { get; set; }
+        public double? Latitude { get; set; }
+        public double? Longitude { get; set; }
         public string? RestaurantContactNumber { get; set; }
         public string? BusinessEmail { get; set; }
         public string? WebsiteOrSocialMediaUrl { get; set; }

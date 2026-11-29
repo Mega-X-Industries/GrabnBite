@@ -1,12 +1,12 @@
 import { Restaurant } from "../types/restaurant";
-import { apiRequest, createImageFormData } from "./api";
+import { apiGetCached, apiRequest, createImageFormData, invalidateApiCache } from "./api";
 
 export async function getRestaurants(): Promise<Restaurant[]> {
-  return apiRequest("/api/Restaurant");
+  return apiGetCached<Restaurant[]>("/api/Restaurant");
 }
 
 export async function getRestaurant(restaurantId: number): Promise<Restaurant> {
-  return apiRequest(`/api/Restaurant/${restaurantId}`);
+  return apiGetCached<Restaurant>(`/api/Restaurant/${restaurantId}`);
 }
 
 export async function getMyRestaurant(token: string): Promise<Restaurant> {
@@ -56,7 +56,7 @@ export async function updateMyRestaurant(
   restaurant: UpdateRestaurantRequest,
   token: string,
 ): Promise<Restaurant> {
-  return apiRequest(
+  const updated = await apiRequest(
     `/api/Restaurant/${restaurantId}`,
     {
       method: "PUT",
@@ -64,6 +64,8 @@ export async function updateMyRestaurant(
     },
     token,
   );
+  invalidateApiCache("/api/Restaurant");
+  return updated;
 }
 
 export interface ImageUploadAsset {
@@ -79,20 +81,24 @@ export async function uploadRestaurantImage(
 ): Promise<Restaurant> {
   const formData = await createImageFormData(asset);
 
-  return apiRequest(
+  const updated = await apiRequest(
     `/api/Restaurant/${restaurantId}/image`,
     { method: "POST", body: formData },
     token,
   );
+  invalidateApiCache("/api/Restaurant");
+  return updated;
 }
 
 export async function deleteRestaurantImage(
   restaurantId: number,
   token: string,
 ): Promise<Restaurant> {
-  return apiRequest(
+  const updated = await apiRequest(
     `/api/Restaurant/${restaurantId}/image`,
     { method: "DELETE" },
     token,
   );
+  invalidateApiCache("/api/Restaurant");
+  return updated;
 }

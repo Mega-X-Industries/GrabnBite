@@ -100,7 +100,25 @@ export default function CartScreen() {
 
       await updateCartItem(cartItemId, newQuantity, token);
 
-      await loadCart();
+      setCarts((currentCarts) =>
+        currentCarts.map((cart) => {
+          const items = cart.items.map((item) =>
+            item.cartItemId === cartItemId
+              ? {
+                  ...item,
+                  quantity: newQuantity,
+                  subtotal: item.unitPrice * newQuantity,
+                }
+              : item,
+          );
+
+          return {
+            ...cart,
+            items,
+            totalAmount: items.reduce((total, item) => total + item.subtotal, 0),
+          };
+        }),
+      );
     } catch (error) {
       logAppError("Updating cart quantity", error);
       showError(getUserFacingError(error, {
@@ -123,7 +141,23 @@ export default function CartScreen() {
 
       await removeCartItem(cartItemId, token);
 
-      await loadCart();
+      setCarts((currentCarts) =>
+        currentCarts.flatMap((cart) => {
+          const items = cart.items.filter(
+            (item) => item.cartItemId !== cartItemId,
+          );
+
+          if (items.length === 0) {
+            return [];
+          }
+
+          return [{
+            ...cart,
+            items,
+            totalAmount: items.reduce((total, item) => total + item.subtotal, 0),
+          }];
+        }),
+      );
     } catch (error) {
       logAppError("Removing cart item", error);
       showError({
