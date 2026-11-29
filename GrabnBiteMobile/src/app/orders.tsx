@@ -351,10 +351,10 @@ const styles = StyleSheet.create({
   },
 
   header: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: "column",
+    alignItems: "flex-start",
     marginBottom: 18,
-    gap: 8,
+    gap: 2,
   },
 
   backText: { color: "#F97316", fontWeight: "700", marginBottom: 6, fontSize: 14 },
