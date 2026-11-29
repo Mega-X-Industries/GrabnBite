@@ -288,9 +288,6 @@ export default function AddressAutocomplete({ address, onAddressChange, onSelect
         </View>
       ) : null}
 
-      <Text style={styles.helper}>
-        Suggestions start as soon as you type. Continue entering the street, suburb and city to narrow the results. Include the building number in the address you save.
-      </Text>
     </View>
   );
 }
