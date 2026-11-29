@@ -9,7 +9,6 @@ import {
   Text,
   View,
 } from "react-native";
-import { AppThemeColors, useThemePreference } from "../context/ThemeContext";
 import { apiRequest } from "../services/api";
 import { useErrorFeedback } from "../context/ErrorFeedbackContext";
 import { getUserFacingError, logAppError } from "../services/errorHandler";
@@ -25,8 +24,6 @@ interface PolicyDocument {
 }
 
 export default function PoliciesScreen() {
-  const { theme, isDark } = useThemePreference();
-  const colors = AppThemeColors[theme];
   const { showError } = useErrorFeedback();
   const [policies, setPolicies] = useState<PolicyDocument[]>([]);
   const [loading, setLoading] = useState(true);
@@ -60,44 +57,34 @@ export default function PoliciesScreen() {
   }, [loadPolicies]);
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
-      <View style={[styles.header, { backgroundColor: colors.header }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.backButton}>
-          <Text style={[styles.backText, { color: colors.headerText }]}>‹</Text>
+    <View style={styles.screen}>
+      <StatusBar barStyle="dark-content" />
+      <View style={styles.header}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()}>
+          <Text style={styles.back}>‹ Back</Text>
         </Pressable>
-        <View style={styles.headerCopy}>
-          <Text style={[styles.title, { color: colors.accent }]}>Legal and Policies</Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>GrabnBite policy documents</Text>
-        </View>
+        <Text style={styles.title}>Legal and Policies</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={[styles.notice, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
-          <Text style={[styles.noticeTitle, { color: colors.text }]}>Policy documents</Text>
-          <Text style={[styles.noticeText, { color: colors.textSecondary }]}>
-            This section displays policies published by GrabnBite. Draft documents and policies that have not reached their effective date are not shown.
-          </Text>
-        </View>
-
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>Available documents</Text>
+        <Text style={styles.sectionTitle}>Available documents</Text>
 
         {loading ? (
           <View style={styles.message}>
-            <ActivityIndicator size="large" color={colors.accent} />
-            <Text style={[styles.messageText, { color: colors.textSecondary }]}>Loading policies…</Text>
+            <ActivityIndicator size="large" color="#F97316" />
+            <Text style={styles.messageText}>Loading policies…</Text>
           </View>
         ) : error ? (
           <View style={styles.message}>
             <Text style={[styles.messageText, { color: "#DC2626" }]}>{error}</Text>
-            <Pressable onPress={() => { loadPoliciesRetryRef.current(); }} style={[styles.retryButton, { backgroundColor: colors.accent }]}>
+            <Pressable onPress={() => { loadPoliciesRetryRef.current(); }} style={styles.retryButton}>
               <Text style={styles.retryText}>Try again</Text>
             </Pressable>
           </View>
         ) : policies.length === 0 ? (
-          <View style={[styles.emptyCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
-            <Text style={[styles.emptyTitle, { color: colors.text }]}>No published policies available</Text>
-            <Text style={[styles.noticeText, { color: colors.textSecondary }]}>
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyTitle}>No published policies available</Text>
+            <Text style={styles.emptyText}>
               Published policy documents will appear here once they have been added by GrabnBite.
             </Text>
           </View>
@@ -112,23 +99,23 @@ export default function PoliciesScreen() {
               })}
               style={({ pressed }) => [
                 styles.policyCard,
-                { backgroundColor: colors.surfaceElevated, borderColor: colors.border, opacity: pressed ? 0.75 : 1 },
+                { opacity: pressed ? 0.75 : 1 },
               ]}
             >
               <View style={styles.policyIcon}>
                 <Text style={styles.policyEmoji}>📄</Text>
               </View>
               <View style={styles.policyCopy}>
-                <Text style={[styles.policyTitle, { color: colors.text }]}>{policy.title}</Text>
-                <Text style={[styles.policyDescription, { color: colors.textSecondary }]}>{policy.description}</Text>
-                <Text style={[styles.policyStatus, { color: colors.accent }]}>
+                <Text style={styles.policyTitle}>{policy.title}</Text>
+                <Text style={styles.policyDescription}>{policy.description}</Text>
+                <Text style={styles.policyStatus}>
                   {policy.effectiveDate
                     ? `Effective ${new Date(policy.effectiveDate).toLocaleDateString()}`
                     : "Published"}
                   {policy.version > 1 ? ` · Version ${policy.version}` : ""}
                 </Text>
               </View>
-              <Text style={[styles.arrow, { color: colors.accent }]}>›</Text>
+              <Text style={styles.arrow}>›</Text>
             </Pressable>
           ))
         )}
@@ -138,30 +125,46 @@ export default function PoliciesScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  header: { paddingTop: 24, paddingBottom: 22, paddingHorizontal: 20, flexDirection: "row", alignItems: "center" },
-  backButton: { width: 42, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: "#FFF1E6", marginRight: 12 },
-  backText: { fontSize: 34, lineHeight: 38, marginTop: -4 },
-  headerCopy: { flex: 1 },
-  title: { fontSize: 25, fontWeight: "800" },
-  subtitle: { fontSize: 13, marginTop: 4 },
-  content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 36 },
-  notice: { borderWidth: 1, borderRadius: 14, padding: 15, marginBottom: 24 },
-  noticeTitle: { fontSize: 14, fontWeight: "800", marginBottom: 6 },
-  noticeText: { fontSize: 12, lineHeight: 18 },
-  sectionTitle: { fontSize: 17, fontWeight: "800", marginBottom: 12 },
-  policyCard: { borderWidth: 1, borderRadius: 14, padding: 14, flexDirection: "row", alignItems: "center", marginBottom: 10 },
+  screen: { flex: 1, backgroundColor: "#F8FAFC" },
+  header: {
+    backgroundColor: "#F8FAFC",
+    paddingHorizontal: 22,
+    paddingTop: 18,
+    paddingBottom: 8,
+  },
+  back: { color: "#F97316", fontWeight: "700", marginBottom: 6 },
+  title: { color: "#071B2C", fontSize: 22, fontWeight: "800" },
+  content: {
+    width: "100%",
+    maxWidth: 760,
+    alignSelf: "center",
+    padding: 20,
+    paddingTop: 12,
+    paddingBottom: 50,
+  },
+  sectionTitle: { color: "#071B2C", fontSize: 17, fontWeight: "800", marginBottom: 12 },
+  policyCard: {
+    backgroundColor: "#FFFFFF",
+    borderColor: "#E2E8F0",
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 10,
+  },
   policyIcon: { width: 42, height: 42, borderRadius: 12, backgroundColor: "#FFF1E6", alignItems: "center", justifyContent: "center", marginRight: 12 },
   policyEmoji: { fontSize: 20 },
   policyCopy: { flex: 1 },
-  policyTitle: { fontSize: 14, fontWeight: "800" },
-  policyDescription: { fontSize: 12, lineHeight: 17, marginTop: 4 },
-  policyStatus: { fontSize: 11, fontWeight: "700", marginTop: 6 },
-  arrow: { fontSize: 26, marginLeft: 8 },
+  policyTitle: { color: "#071B2C", fontSize: 14, fontWeight: "800" },
+  policyDescription: { color: "#64748B", fontSize: 12, lineHeight: 17, marginTop: 4 },
+  policyStatus: { color: "#F97316", fontSize: 11, fontWeight: "700", marginTop: 6 },
+  arrow: { color: "#F97316", fontSize: 26, marginLeft: 8 },
   message: { alignItems: "center", justifyContent: "center", padding: 28 },
-  messageText: { fontSize: 13, lineHeight: 19, textAlign: "center", marginTop: 10 },
-  retryButton: { paddingHorizontal: 22, paddingVertical: 12, borderRadius: 10, marginTop: 18 },
+  messageText: { color: "#64748B", fontSize: 13, lineHeight: 19, textAlign: "center", marginTop: 10 },
+  retryButton: { backgroundColor: "#F97316", paddingHorizontal: 22, paddingVertical: 12, borderRadius: 10, marginTop: 18 },
   retryText: { color: "#FFFFFF", fontWeight: "800", fontSize: 13 },
-  emptyCard: { borderWidth: 1, borderRadius: 14, padding: 18, alignItems: "center" },
-  emptyTitle: { fontSize: 15, fontWeight: "800", marginBottom: 6 },
+  emptyCard: { backgroundColor: "#FFFFFF", borderColor: "#E2E8F0", borderWidth: 1, borderRadius: 12, padding: 18, alignItems: "center" },
+  emptyTitle: { color: "#071B2C", fontSize: 15, fontWeight: "800", marginBottom: 6 },
+  emptyText: { color: "#64748B", fontSize: 12, lineHeight: 18, textAlign: "center" },
 });
