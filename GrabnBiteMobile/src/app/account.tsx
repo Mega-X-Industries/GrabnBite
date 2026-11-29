@@ -95,6 +95,7 @@ export default function AccountScreen() {
             </View>
             <View style={styles.optionContent}>
               <Text style={[styles.optionTitle, { color: colors.text }]}>Personal Account</Text>
+              <Text style={[styles.optionSubtitle, { color: colors.textSecondary }]}>Name • Email • Password • Profile Picture</Text>
             </View>
             <Text style={[styles.arrow, { color: colors.accent }]}>›</Text>
           </Pressable>
@@ -109,6 +110,7 @@ export default function AccountScreen() {
 
             <View style={styles.optionContent}>
               <Text style={[styles.optionTitle, { color: colors.text }]}>My Orders</Text>
+              <Text style={[styles.optionSubtitle, { color: colors.textSecondary }]}>Current Orders • Order History</Text>
             </View>
 
             <Text style={[styles.arrow, { color: colors.accent }]}>›</Text>
@@ -124,6 +126,7 @@ export default function AccountScreen() {
 
             <View style={styles.optionContent}>
               <Text style={[styles.optionTitle, { color: colors.text }]}>My Addresses</Text>
+              <Text style={[styles.optionSubtitle, { color: colors.textSecondary }]}>Saved Addresses • Delivery Locations</Text>
             </View>
 
             <Text style={[styles.arrow, { color: colors.accent }]}>›</Text>
@@ -138,6 +141,7 @@ export default function AccountScreen() {
             <View style={styles.optionIcon}><Text>{isDark ? "🌙" : "🎨"}</Text></View>
             <View style={styles.optionContent}>
               <Text style={[styles.optionTitle, { color: colors.text }]}>Settings</Text>
+              <Text style={[styles.optionSubtitle, { color: colors.textSecondary }]}>Light Mode • Dark Mode</Text>
             </View>
             <Text style={styles.arrow}>›</Text>
           </Pressable>
@@ -270,6 +274,11 @@ const styles = StyleSheet.create({
     color: "#172033",
     fontSize: 15,
     fontWeight: "800",
+  },
+
+  optionSubtitle: {
+    fontSize: 12,
+    marginTop: 3,
   },
 
   arrow: {
