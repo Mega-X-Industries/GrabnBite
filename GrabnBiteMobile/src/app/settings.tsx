@@ -21,14 +21,11 @@ export default function SettingsScreen() {
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={[styles.header, { backgroundColor: colors.header }]}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.backButton}>
-            <Text style={[styles.backText, { color: colors.headerText }]}>‹</Text>
+        <View style={styles.header}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()}>
+            <Text style={styles.backText}>‹ Back</Text>
           </Pressable>
-          <View style={styles.headerCopy}>
-            <Text style={[styles.title, { color: colors.accent }]}>Settings</Text>
-            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>Personalise your GrabnBite experience</Text>
-          </View>
+          <Text style={styles.title}>Settings</Text>
         </View>
         {user?.role === "Restaurant" ? (
           <View style={styles.section}>
@@ -97,31 +94,31 @@ function SettingsLink({ icon, title, description, onPress, colors }: {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
+  screen: { flex: 1, backgroundColor: "#F8FAFC" },
   loading: { flex: 1, alignItems: "center", justifyContent: "center" },
-  content: { width: "100%", maxWidth: 760, alignSelf: "center", paddingBottom: 50 },
-  header: { paddingTop: 18, paddingBottom: 8, paddingHorizontal: 22, flexDirection: "row", alignItems: "center" },
-  backButton: { width: 30, height: 34, alignItems: "flex-start", justifyContent: "center", marginRight: 12 },
-  backText: { fontSize: 30, lineHeight: 34, marginTop: -2 },
-  headerCopy: { flex: 1 },
-  title: { fontSize: 22, fontWeight: "800" },
-  subtitle: { fontSize: 13, marginTop: 4 },
-  section: { paddingHorizontal: 20, paddingTop: 20 },
-  sectionTitle: { fontSize: 18, fontWeight: "800", marginBottom: 12 },
-  preferenceCard: { borderWidth: 1, borderRadius: 16, padding: 16, flexDirection: "row", alignItems: "center" },
+  content: { width: "100%", maxWidth: 760, alignSelf: "center", padding: 20, paddingBottom: 50 },
+  header: { paddingBottom: 18, gap: 2 },
+
+  backText: { color: "#F97316", fontSize: 14, fontWeight: "700", marginBottom: 6 },
+
+  title: { color: "#071B2C", fontSize: 22, fontWeight: "800" },
+
+  section: { paddingTop: 12 },
+  sectionTitle: { fontSize: 16, fontWeight: "800", marginBottom: 10, color: "#071B2C" },
+  preferenceCard: { borderWidth: 1, borderRadius: 14, padding: 16, flexDirection: "row", alignItems: "center" },
   preferenceIcon: { width: 44, height: 44, borderRadius: 12, backgroundColor: "#FFF1E6", alignItems: "center", justifyContent: "center", marginRight: 12 },
   preferenceEmoji: { fontSize: 22 },
   preferenceCopy: { flex: 1, marginRight: 10 },
   preferenceTitle: { fontSize: 15, fontWeight: "800" },
   preferenceDescription: { fontSize: 12, lineHeight: 18, marginTop: 4 },
   helpText: { fontSize: 12, lineHeight: 18, marginTop: 12 },
-  linkCard: { borderWidth: 1, borderRadius: 14, padding: 14, flexDirection: "row", alignItems: "center", marginBottom: 12 },
+  linkCard: { borderWidth: 1, borderRadius: 14, padding: 16, flexDirection: "row", alignItems: "center", marginBottom: 12 },
   linkIcon: { width: 42, height: 42, borderRadius: 12, backgroundColor: "#FFF1E6", alignItems: "center", justifyContent: "center", marginRight: 12 },
   linkEmoji: { fontSize: 20 },
   linkCopy: { flex: 1 },
   linkTitle: { fontSize: 14, fontWeight: "800" },
   linkDescription: { fontSize: 12, lineHeight: 17, marginTop: 3 },
   linkArrow: { fontSize: 26, marginLeft: 8 },
-  logoutButton: { minHeight: 50, borderWidth: 1, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  logoutButton: { minHeight: 50, borderWidth: 1, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   logoutText: { color: "#DC2626", fontSize: 15, fontWeight: "800" },
 });
