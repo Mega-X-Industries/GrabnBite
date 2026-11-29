@@ -146,18 +146,21 @@ export default function OrdersScreen() {
     (order) => !ACTIVE_STATUSES.includes(order.status.toUpperCase()),
   );
 
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" />
-
-        <Text style={styles.loadingText}>Loading your orders...</Text>
-      </View>
-    );
-  }
-
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <View style={styles.header}>
+        <Pressable onPress={() => router.back()} accessibilityRole="button">
+          <Text style={styles.backText}>‹ Back</Text>
+        </Pressable>
+        <Text style={styles.title}>My Orders</Text>
+      </View>
+
+      {loading ? (
+        <View style={styles.center}>
+          <ActivityIndicator size="large" />
+          <Text style={styles.loadingText}>Loading your orders...</Text>
+        </View>
+      ) : (
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
@@ -165,12 +168,6 @@ export default function OrdersScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
         }
       >
-        <View style={styles.header}>
-          <Pressable onPress={() => router.back()}>
-            <Text style={styles.backText}>‹ Back</Text>
-          </Pressable>
-          <Text style={styles.title}>My Orders</Text>
-        </View>
 
         {error ? (
           <View style={[styles.errorCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
@@ -322,6 +319,7 @@ export default function OrdersScreen() {
           <Text style={styles.homeButtonText}>Back to Home</Text>
         </Pressable>
       </ScrollView>
+      )}
     </View>
   );
 }
@@ -334,7 +332,7 @@ const styles = StyleSheet.create({
     maxWidth: 760,
     alignSelf: "center",
     padding: 20,
-    paddingTop: 20,
+    paddingTop: 12,
     paddingBottom: 50,
   },
 
@@ -351,10 +349,12 @@ const styles = StyleSheet.create({
   },
 
   header: {
-    flexDirection: "column",
-    alignItems: "flex-start",
-    marginBottom: 18,
-    gap: 2,
+    width: "100%",
+    maxWidth: 760,
+    alignSelf: "center",
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    paddingBottom: 8,
   },
 
   backText: { color: "#F97316", fontWeight: "700", marginBottom: 6, fontSize: 14 },
