@@ -277,14 +277,11 @@ export default function AccountSettingsScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { backgroundColor: colors.header }]}>
+      <View style={[styles.header, { backgroundColor: "#F8FAFC" }]}>
         <Pressable onPress={() => router.back()}>
-          <Text style={styles.back}>‹  My Account</Text>
+          <Text style={styles.back}>‹ Back</Text>
         </Pressable>
-        <Text style={[styles.heading, { color: colors.headerText }]}>Personal account</Text>
-        <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
-          Update your details, email, password and profile picture
-        </Text>
+        <Text style={[styles.heading, { color: "#071B2C" }]}>Personal account</Text>
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {(message || error) ? (
@@ -413,12 +410,12 @@ function ActionButton({ title, onPress, loading, colors }: {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  header: { paddingHorizontal: 20, paddingTop: 28, paddingBottom: 28 },
-  back: { color: "#FDBA74", fontWeight: "700", marginBottom: 15 },
-  heading: { fontSize: 26, fontWeight: "800" },
+  screen: { flex: 1, backgroundColor: "#F8FAFC" },
+  header: { backgroundColor: "#F8FAFC", paddingHorizontal: 22, paddingTop: 18, paddingBottom: 8 },
+  back: { color: "#F97316", fontWeight: "700", marginBottom: 6 },
+  heading: { fontSize: 22, fontWeight: "800", color: "#071B2C" },
   headerSubtitle: { fontSize: 13, marginTop: 6 },
-  content: { width: "100%", maxWidth: 760, alignSelf: "center", padding: 18, paddingBottom: 60 },
+  content: { width: "100%", maxWidth: 760, alignSelf: "center", padding: 20, paddingBottom: 50 },
   feedback: { borderRadius: 10, padding: 13, marginBottom: 14 },
   section: { borderWidth: 1, borderRadius: 15, padding: 16, marginBottom: 16 },
   sectionTitle: { fontSize: 17, fontWeight: "800", marginBottom: 14 },
