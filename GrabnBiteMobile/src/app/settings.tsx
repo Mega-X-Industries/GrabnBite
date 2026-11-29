@@ -20,13 +20,13 @@ export default function SettingsScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
+      <View style={styles.header}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()}>
+          <Text style={styles.backText}>‹ Back</Text>
+        </Pressable>
+        <Text style={styles.title}>Settings</Text>
+      </View>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()}>
-            <Text style={styles.backText}>‹ Back</Text>
-          </Pressable>
-          <Text style={styles.title}>Settings</Text>
-        </View>
         {user?.role === "Restaurant" ? (
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: colors.accent }]}>Restaurant Management</Text>
@@ -41,7 +41,6 @@ export default function SettingsScreen() {
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.accent }]}>Appearance</Text>
           <View style={[styles.preferenceCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
-            <View style={styles.preferenceIcon}><Text style={styles.preferenceEmoji}>{isDark ? "🌙" : "☀️"}</Text></View>
             <View style={styles.preferenceCopy}>
               <Text style={[styles.preferenceTitle, { color: colors.text }]}>Dark navy theme</Text>
               <Text style={[styles.preferenceDescription, { color: colors.textSecondary }]}>
@@ -83,7 +82,6 @@ function SettingsLink({ icon, title, description, onPress, colors }: {
   return (
     <Pressable accessibilityRole="button" onPress={onPress}
       style={[styles.linkCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
-      <View style={styles.linkIcon}><Text style={styles.linkEmoji}>{icon}</Text></View>
       <View style={styles.linkCopy}>
         <Text style={[styles.linkTitle, { color: colors.text }]}>{title}</Text>
         <Text style={[styles.linkDescription, { color: colors.textSecondary }]}>{description}</Text>
@@ -96,8 +94,8 @@ function SettingsLink({ icon, title, description, onPress, colors }: {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "#F8FAFC" },
   loading: { flex: 1, alignItems: "center", justifyContent: "center" },
-  content: { width: "100%", maxWidth: 760, alignSelf: "center", padding: 20, paddingBottom: 50 },
-  header: { paddingBottom: 18, gap: 2 },
+  content: { width: "100%", maxWidth: 760, alignSelf: "center", padding: 20, paddingTop: 12, paddingBottom: 50 },
+  header: { width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 20, paddingTop: 18, paddingBottom: 8 },
 
   backText: { color: "#F97316", fontSize: 14, fontWeight: "700", marginBottom: 6 },
 
@@ -105,19 +103,15 @@ const styles = StyleSheet.create({
 
   section: { paddingTop: 12 },
   sectionTitle: { fontSize: 16, fontWeight: "800", marginBottom: 10, color: "#071B2C" },
-  preferenceCard: { borderWidth: 1, borderRadius: 14, padding: 16, flexDirection: "row", alignItems: "center" },
-  preferenceIcon: { width: 44, height: 44, borderRadius: 12, backgroundColor: "#FFF1E6", alignItems: "center", justifyContent: "center", marginRight: 12 },
-  preferenceEmoji: { fontSize: 22 },
+  preferenceCard: { minHeight: 76, borderWidth: 1, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 15, flexDirection: "row", alignItems: "center" },
   preferenceCopy: { flex: 1, marginRight: 10 },
   preferenceTitle: { fontSize: 15, fontWeight: "800" },
   preferenceDescription: { fontSize: 12, lineHeight: 18, marginTop: 4 },
   helpText: { fontSize: 12, lineHeight: 18, marginTop: 12 },
-  linkCard: { borderWidth: 1, borderRadius: 14, padding: 16, flexDirection: "row", alignItems: "center", marginBottom: 12 },
-  linkIcon: { width: 42, height: 42, borderRadius: 12, backgroundColor: "#FFF1E6", alignItems: "center", justifyContent: "center", marginRight: 12 },
-  linkEmoji: { fontSize: 20 },
+  linkCard: { minHeight: 76, borderWidth: 1, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 15, flexDirection: "row", alignItems: "center", marginBottom: 12 },
   linkCopy: { flex: 1 },
-  linkTitle: { fontSize: 14, fontWeight: "800" },
-  linkDescription: { fontSize: 12, lineHeight: 17, marginTop: 3 },
+  linkTitle: { fontSize: 15, fontWeight: "800" },
+  linkDescription: { fontSize: 12, lineHeight: 18, marginTop: 4 },
   linkArrow: { fontSize: 26, marginLeft: 8 },
   logoutButton: { minHeight: 50, borderWidth: 1, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   logoutText: { color: "#DC2626", fontSize: 15, fontWeight: "800" },
