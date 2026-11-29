@@ -227,6 +227,12 @@ export default function AddressesScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <View style={styles.header}>
+        <Pressable onPress={() => router.back()} accessibilityRole="button">
+          <Text style={styles.backButton}>‹ Back</Text>
+        </Pressable>
+        <Text style={styles.headerTitle}>My Addresses</Text>
+      </View>
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -234,14 +240,6 @@ export default function AddressesScreen() {
         }
         contentContainerStyle={styles.content}
       >
-        {/* Header */}
-        <View style={styles.header}>
-          <Pressable onPress={() => router.back()}>
-            <Text style={styles.backButton}>‹ Back</Text>
-          </Pressable>
-          <Text style={styles.headerTitle}>My Addresses</Text>
-        </View>
-
         {/* Add Address */}
         <Pressable
           style={[styles.addButton, { backgroundColor: colors.accent }]}
@@ -288,7 +286,7 @@ export default function AddressesScreen() {
                 key={address.addressId}
                 style={[
                   styles.addressCard,
-                  address.isDefault && styles.defaultCard,
+                  { backgroundColor: colors.surfaceElevated, borderColor: address.isDefault ? colors.accent : colors.border },
                 ]}
               >
                 <View style={styles.addressHeader}>
@@ -439,9 +437,9 @@ export default function AddressesScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#F8FAFC" },
 
-  content: { width: "100%", maxWidth: 760, alignSelf: "center", padding: 20, paddingBottom: 50 },
+  content: { width: "100%", maxWidth: 760, alignSelf: "center", padding: 20, paddingTop: 12, paddingBottom: 50 },
 
-  header: { paddingBottom: 18, gap: 2 },
+  header: { width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 20, paddingTop: 18, paddingBottom: 8 },
 
   backButton: { color: "#F97316", fontSize: 14, fontWeight: "700", marginBottom: 6 },
 
@@ -516,11 +514,7 @@ const styles = StyleSheet.create({
 
   addressList: { paddingTop: 12 },
 
-  addressCard: { backgroundColor: "#FFFFFF", borderRadius: 14, borderWidth: 1, borderColor: "#E1E8EF", padding: 16, marginBottom: 12 },
-
-  defaultCard: {
-    borderColor: "#F97316",
-  },
+  addressCard: { borderRadius: 14, borderWidth: 1, padding: 16, marginBottom: 12 },
 
   addressHeader: {
     marginBottom: 12,
