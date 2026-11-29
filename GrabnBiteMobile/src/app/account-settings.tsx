@@ -13,7 +13,7 @@ import {
 } from "react-native";
 
 import { useAuth } from "../context/authContext";
-import { AppThemeColors, useThemePreference } from "../context/ThemeContext";
+import { AppThemeColors } from "../context/ThemeContext";
 import { useErrorFeedback } from "../context/ErrorFeedbackContext";
 import { getUserFacingError, logAppError } from "../services/errorHandler";
 import {
@@ -28,8 +28,7 @@ import {
 
 export default function AccountSettingsScreen() {
   const { user, token, loading: authLoading, updateUser } = useAuth();
-  const { theme } = useThemePreference();
-  const colors = AppThemeColors[theme];
+  const colors = AppThemeColors.light;
   const { showError: showErrorModal } = useErrorFeedback();
 
   const [loading, setLoading] = useState(true);
@@ -276,7 +275,7 @@ export default function AccountSettingsScreen() {
   if (!user || !token) return null;
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+    <View style={styles.screen}>
       <View style={[styles.header, { backgroundColor: "#F8FAFC" }]}>
         <Pressable onPress={() => router.back()}>
           <Text style={styles.back}>‹ Back</Text>
@@ -414,7 +413,6 @@ const styles = StyleSheet.create({
   header: { backgroundColor: "#F8FAFC", paddingHorizontal: 22, paddingTop: 18, paddingBottom: 8 },
   back: { color: "#F97316", fontWeight: "700", marginBottom: 6 },
   heading: { fontSize: 22, fontWeight: "800", color: "#071B2C" },
-  headerSubtitle: { fontSize: 13, marginTop: 6 },
   content: { width: "100%", maxWidth: 760, alignSelf: "center", padding: 20, paddingBottom: 50 },
   feedback: { borderRadius: 10, padding: 13, marginBottom: 14 },
   section: { borderWidth: 1, borderRadius: 15, padding: 16, marginBottom: 16 },
