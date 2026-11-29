@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Image,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -50,6 +51,7 @@ export default function AccountSettingsScreen() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [activeSection, setActiveSection] = useState<"photo" | "details" | "email" | "password" | null>(null);
 
   const loadProfile = useCallback(async () => {
     if (!token) return;
@@ -291,75 +293,138 @@ export default function AccountSettingsScreen() {
           </View>
         ) : null}
 
-        <Section title="Profile picture" colors={colors}>
-          <View style={styles.photoRow}>
-            {profileImageUrl ? (
-              <Image source={{ uri: profileImageUrl }} style={styles.avatar} />
-            ) : (
-              <View style={[styles.avatar, styles.avatarFallback]}>
-                <Text style={styles.avatarInitial}>{firstName.charAt(0).toUpperCase() || "U"}</Text>
-              </View>
-            )}
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.cardDescription, { color: colors.textSecondary }]}>
-                This picture represents your personal GrabnBite account.
-              </Text>
-              <Pressable style={[styles.smallButton, { backgroundColor: colors.accent }]} onPress={chooseProfilePhoto} disabled={uploadingPhoto}>
-                <Text style={styles.smallButtonText}>{uploadingPhoto ? "Please wait..." : profileImageUrl ? "Change picture" : "Upload picture"}</Text>
-              </Pressable>
-              {profileImageUrl ? (
-                <Pressable onPress={removeProfilePhoto} disabled={uploadingPhoto} style={{ paddingVertical: 9 }}>
-                  <Text style={styles.removeText}>Remove picture</Text>
-                </Pressable>
-              ) : null}
-            </View>
-          </View>
-          <Text style={[styles.helper, { color: colors.textSecondary }]}>JPEG, PNG or WebP. Maximum file size: 5 MB.</Text>
-        </Section>
-
-        <Section title="Personal details" colors={colors}>
-          <Field label="First name" value={firstName} onChangeText={setFirstName} colors={colors} />
-          <Field label="Last name" value={lastName} onChangeText={setLastName} colors={colors} />
-          <Field label="Phone number" value={phoneNumber} onChangeText={setPhoneNumber} keyboardType="phone-pad" colors={colors} />
-          <Field label="Account type" value={user.role} editable={false} colors={colors} />
-          <ActionButton title="Save personal details" onPress={saveProfile} loading={savingProfile} colors={colors} />
-        </Section>
-
-        <Section title="Email address" colors={colors}>
-          <Field label="Current email address" value={email} editable={false} colors={colors} />
-          <Field label="New email address" value={newEmail} onChangeText={setNewEmail} keyboardType="email-address" autoCapitalize="none" colors={colors} />
-          {!pendingEmail ? (
-            <>
-              <Field label="Current password" value={emailPassword} onChangeText={setEmailPassword} secureTextEntry colors={colors} />
-              <Text style={[styles.helper, { color: colors.textSecondary }]}>
-                We will send a six-digit verification code to the new address. Your current email stays active until the new one is verified.
-              </Text>
-              <ActionButton title="Send verification code" onPress={sendEmailVerification} loading={savingEmail} colors={colors} />
-            </>
-          ) : (
-            <>
-              <Text style={[styles.pendingText, { color: colors.textSecondary }]}>
-                Verification code sent to {pendingEmail}
-              </Text>
-              <Field label="Six-digit verification code" value={verificationCode} onChangeText={setVerificationCode} keyboardType="numeric" colors={colors} />
-              <ActionButton title="Verify and update email" onPress={confirmEmailChange} loading={savingEmail} colors={colors} />
-            </>
-          )}
-        </Section>
-
-        <Section title="Change password" colors={colors}>
-          <Field label="Current password" value={currentPassword} onChangeText={setCurrentPassword} secureTextEntry colors={colors} />
-          <Field label="New password" value={newPassword} onChangeText={setNewPassword} secureTextEntry colors={colors} />
-          <Field label="Confirm new password" value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry colors={colors} />
-          <Text style={[styles.helper, { color: colors.textSecondary }]}>Use at least 8 characters. Your current password is required to make this change.</Text>
-          <ActionButton title="Update password" onPress={savePassword} loading={savingPassword} colors={colors} />
-        </Section>
+        <View style={styles.optionList}>
+          <AccountOption title="Profile picture" description="View or change your profile photo" onPress={() => setActiveSection("photo")} colors={colors} />
+          <AccountOption title="Personal details" description="Name • Phone number • Account type" onPress={() => setActiveSection("details")} colors={colors} />
+          <AccountOption title="Email address" description="Update and verify your email address" onPress={() => setActiveSection("email")} colors={colors} />
+          <AccountOption title="Change password" description="Update your account password" onPress={() => setActiveSection("password")} colors={colors} />
+        </View>
       </ScrollView>
+
+      <Modal
+        visible={activeSection !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setActiveSection(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
+            <View style={styles.modalHeader}>
+              <Text style={[styles.modalTitle, { color: colors.text }]}>
+                {activeSection === "photo" ? "Profile picture" :
+                  activeSection === "details" ? "Personal details" :
+                  activeSection === "email" ? "Email address" : "Change password"}
+              </Text>
+              <Pressable onPress={() => setActiveSection(null)} hitSlop={10}>
+                <Text style={[styles.closeButton, { color: colors.textSecondary }]}>✕</Text>
+              </Pressable>
+            </View>
+            <ScrollView
+              style={styles.modalScroll}
+              contentContainerStyle={styles.modalContent}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              {activeSection === "photo" ? (
+                <Section title="Profile picture" colors={colors}>
+                  <View style={styles.photoRow}>
+                    {profileImageUrl ? (
+                      <Image source={{ uri: profileImageUrl }} style={styles.avatar} />
+                    ) : (
+                      <View style={[styles.avatar, styles.avatarFallback]}>
+                        <Text style={styles.avatarInitial}>{firstName.charAt(0).toUpperCase() || "U"}</Text>
+                      </View>
+                    )}
+                    <View style={{ flex: 1 }}>
+                      <Pressable style={[styles.smallButton, { backgroundColor: colors.accent }]} onPress={chooseProfilePhoto} disabled={uploadingPhoto}>
+                        <Text style={styles.smallButtonText}>{uploadingPhoto ? "Please wait..." : profileImageUrl ? "Change picture" : "Upload picture"}</Text>
+                      </Pressable>
+                      {profileImageUrl ? (
+                        <Pressable onPress={removeProfilePhoto} disabled={uploadingPhoto} style={{ paddingVertical: 9 }}>
+                          <Text style={styles.removeText}>Remove picture</Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  </View>
+                  <Text style={[styles.helper, { color: colors.textSecondary }]}>JPEG, PNG or WebP. Maximum file size: 5 MB.</Text>
+                </Section>
+              ) : null}
+
+              {activeSection === "details" ? (
+                <Section title="Personal details" colors={colors}>
+                  <Field label="First name" value={firstName} onChangeText={setFirstName} colors={colors} />
+                  <Field label="Last name" value={lastName} onChangeText={setLastName} colors={colors} />
+                  <Field label="Phone number" value={phoneNumber} onChangeText={setPhoneNumber} keyboardType="phone-pad" colors={colors} />
+                  <Field label="Account type" value={user.role} editable={false} colors={colors} />
+                  <ActionButton title="Save personal details" onPress={saveProfile} loading={savingProfile} colors={colors} />
+                </Section>
+              ) : null}
+
+              {activeSection === "email" ? (
+                <Section title="Email address" colors={colors}>
+                  <Field label="Current email address" value={email} editable={false} colors={colors} />
+                  <Field label="New email address" value={newEmail} onChangeText={setNewEmail} keyboardType="email-address" autoCapitalize="none" colors={colors} />
+                  {!pendingEmail ? (
+                    <>
+                      <Field label="Current password" value={emailPassword} onChangeText={setEmailPassword} secureTextEntry colors={colors} />
+                      <Text style={[styles.helper, { color: colors.textSecondary }]}>
+                        We will send a six-digit verification code to the new address. Your current email stays active until the new one is verified.
+                      </Text>
+                      <ActionButton title="Send verification code" onPress={sendEmailVerification} loading={savingEmail} colors={colors} />
+                    </>
+                  ) : (
+                    <>
+                      <Text style={[styles.pendingText, { color: colors.textSecondary }]}>
+                        Verification code sent to {pendingEmail}
+                      </Text>
+                      <Field label="Six-digit verification code" value={verificationCode} onChangeText={setVerificationCode} keyboardType="numeric" colors={colors} />
+                      <ActionButton title="Verify and update email" onPress={confirmEmailChange} loading={savingEmail} colors={colors} />
+                    </>
+                  )}
+                </Section>
+              ) : null}
+
+              {activeSection === "password" ? (
+                <Section title="Change password" colors={colors}>
+                  <Field label="Current password" value={currentPassword} onChangeText={setCurrentPassword} secureTextEntry colors={colors} />
+                  <Field label="New password" value={newPassword} onChangeText={setNewPassword} secureTextEntry colors={colors} />
+                  <Field label="Confirm new password" value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry colors={colors} />
+                  <Text style={[styles.helper, { color: colors.textSecondary }]}>Use at least 8 characters. Your current password is required to make this change.</Text>
+                  <ActionButton title="Update password" onPress={savePassword} loading={savingPassword} colors={colors} />
+                </Section>
+              ) : null}
+
+              {(message || error) ? (
+                <View style={[styles.feedback, { backgroundColor: error ? "#FEE2E2" : "#DCFCE7" }]}>
+                  <Text style={{ color: error ? "#991B1B" : "#166534", lineHeight: 20 }}>{error || message}</Text>
+                </View>
+              ) : null}
+            </ScrollView>
+            <Pressable style={[styles.modalDoneButton, { backgroundColor: colors.accent }]} onPress={() => setActiveSection(null)}>
+              <Text style={styles.actionButtonText}>Close</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
 
 type ThemeColors = typeof AppThemeColors[keyof typeof AppThemeColors];
+
+function AccountOption({ title, description, onPress, colors }: {
+  title: string; description: string; onPress: () => void; colors: ThemeColors;
+}) {
+  return (
+    <Pressable style={[styles.accountOption, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]} onPress={onPress}>
+      <View style={styles.accountOptionText}>
+        <Text style={[styles.accountOptionTitle, { color: colors.text }]}>{title}</Text>
+        <Text style={[styles.accountOptionDescription, { color: colors.textSecondary }]}>{description}</Text>
+      </View>
+      <Text style={{ color: colors.accent, fontSize: 25, fontWeight: "600" }}>›</Text>
+    </Pressable>
+  );
+}
 
 function Section({ title, colors, children }: { title: string; colors: ThemeColors; children: ReactNode }) {
   return (
@@ -415,6 +480,19 @@ const styles = StyleSheet.create({
   heading: { fontSize: 22, fontWeight: "800", color: "#071B2C" },
   content: { width: "100%", maxWidth: 760, alignSelf: "center", padding: 20, paddingBottom: 50 },
   feedback: { borderRadius: 10, padding: 13, marginBottom: 14 },
+  optionList: { gap: 12 },
+  accountOption: { minHeight: 76, borderWidth: 1, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 15, flexDirection: "row", alignItems: "center" },
+  accountOptionText: { flex: 1 },
+  accountOptionTitle: { fontSize: 15, fontWeight: "800" },
+  accountOptionDescription: { fontSize: 12, marginTop: 4 },
+  modalOverlay: { flex: 1, backgroundColor: "rgba(15, 23, 42, 0.48)", justifyContent: "center", alignItems: "center", padding: 16 },
+  modalCard: { width: "100%", maxWidth: 560, maxHeight: "88%", borderWidth: 1, borderRadius: 18, padding: 18 },
+  modalHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 },
+  modalTitle: { fontSize: 19, fontWeight: "800" },
+  closeButton: { fontSize: 20, padding: 4 },
+  modalScroll: { flexGrow: 0 },
+  modalContent: { paddingBottom: 8 },
+  modalDoneButton: { minHeight: 44, borderRadius: 9, alignItems: "center", justifyContent: "center", padding: 10, marginTop: 10 },
   section: { borderWidth: 1, borderRadius: 15, padding: 16, marginBottom: 16 },
   sectionTitle: { fontSize: 17, fontWeight: "800", marginBottom: 14 },
   photoRow: { flexDirection: "row", alignItems: "center", gap: 15 },
