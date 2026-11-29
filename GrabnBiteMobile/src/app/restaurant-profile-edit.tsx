@@ -368,8 +368,8 @@ export default function RestaurantProfileEditScreen() {
             setLocationNeedsSelection(false);
           }}
         />
-        <View style={styles.imageSection} {...(Platform.OS === "web" ? ({ onDragOver: (event: any) => event.preventDefault(), onDrop: handleDroppedImage } as any) : {})}>
-          <Text style={styles.label}>Restaurant cover image</Text>
+        <View style={[styles.imageSection, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]} {...(Platform.OS === "web" ? ({ onDragOver: (event: any) => event.preventDefault(), onDrop: handleDroppedImage } as any) : {})}>
+          <Text style={[styles.label, { color: colors.text }]}>Restaurant cover image</Text>
           {imageUrl ? (
             <Image
               source={{ uri: imageUrl }}
@@ -416,12 +416,12 @@ export default function RestaurantProfileEditScreen() {
         </View>
         <View style={[styles.openRow, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.label}>Accepting orders (open)</Text>
+            <Text style={[styles.label, { color: colors.text }]}>Accepting orders (open)</Text>
           </View>
           <Switch value={isOpen} onValueChange={setIsOpen} />
         </View>
         <View style={[styles.notice, { backgroundColor: colors.accentSoft, borderColor: colors.border }]}>
-          <Text style={styles.noticeText}>
+          <Text style={[styles.noticeText, { color: colors.textSecondary }]}>
             {restaurant.isApproved
               ? "Your restaurant is approved."
               : "Your restaurant is awaiting administrator approval. Editing details does not approve it."}
