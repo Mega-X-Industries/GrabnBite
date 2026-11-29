@@ -3,6 +3,7 @@ import {useCallback, useEffect, useState, useRef} from "react";
 
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -30,6 +31,7 @@ const ORANGE = "#F28C28";
 const BACKGROUND = "#F7F8FA";
 const BLUE = "#1A4B6B";
 const GREEN = "#2E7D32";
+const logo = require("../../assets/images/inside-icon.png");
 
 export default function RestaurantDashboardScreen() {
   const { user, token, loading: authLoading } = useAuth();
@@ -39,6 +41,7 @@ export default function RestaurantDashboardScreen() {
 
   // ALL STATE HOOKS
   const [orders, setOrders] = useState<RestaurantOrder[]>([]);
+  const [restaurantName, setRestaurantName] = useState("");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [actionLoading, setActionLoading] = useState<number | null>(null);
@@ -58,7 +61,8 @@ export default function RestaurantDashboardScreen() {
     try {
 
       try {
-        await getMyRestaurant(token);
+        const restaurant = await getMyRestaurant(token);
+        setRestaurantName(restaurant?.name ?? "");
       } catch (profileError: any) {
         if (String(profileError?.message ?? "").includes("HTTP 404")) {
           setOrders([]);
@@ -176,27 +180,20 @@ export default function RestaurantDashboardScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={[styles.header, { backgroundColor: colors.header }]}>
-        <View>
-          <Text style={[styles.headerSmall, { color: colors.accent }]}>Restaurant Dashboard</Text>
-
-          <Text style={[styles.headerTitle, { color: colors.headerText }]}>Welcome back</Text>
-
-          {user?.email ? (
-            <Text style={[styles.headerEmail, { color: colors.textSecondary }]}>{user.email}</Text>
-          ) : null}
+        <View style={styles.brandBlock}>
+          <Image source={logo} style={styles.brandLogo} resizeMode="contain" accessibilityLabel="GrubnBite logo" />
+          <View style={styles.brandCopy}>
+            <Text style={[styles.brandName, { color: colors.headerText }]}>GrubnBite</Text>
+            <Text style={[styles.headerTitle, { color: colors.headerText }]}>Restaurant dashboard</Text>
+            <Text numberOfLines={1} style={[styles.headerEmail, { color: colors.textSecondary }]}>{restaurantName || user?.email || "Manage your restaurant"}</Text>
+          </View>
         </View>
-
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <Pressable onPress={() => router.push("/account-settings" as any)}>
+        <View style={styles.headerActions}>
+          <Pressable style={styles.headerTextButton} onPress={() => router.push("/account-settings" as any)}>
             <Text style={{ color: colors.headerText, fontWeight: "700" }}>My Account</Text>
           </Pressable>
-          <Pressable
-            style={styles.headerIcon}
-            accessibilityRole="button"
-            accessibilityLabel="Open settings"
-            onPress={() => router.push("/settings" as any)}
-          >
-            <Text style={styles.headerIconText}>⚙️</Text>
+          <Pressable style={[styles.headerIcon, { backgroundColor: colors.surface, borderColor: colors.border }]} accessibilityRole="button" accessibilityLabel="Open settings" onPress={() => router.push("/settings" as any)}>
+            <Text style={[styles.headerIconText, { color: colors.text }]}>⚙</Text>
           </Pressable>
         </View>
       </View>
@@ -207,6 +204,20 @@ export default function RestaurantDashboardScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={refreshOrders} />
         }
       >
+        <View style={styles.welcomeBlock}>
+          <Text style={[styles.welcomeTitle, { color: colors.text }]}>Overview</Text>
+          <Text style={[styles.welcomeSubtitle, { color: colors.textSecondary }]}>Your restaurant at a glance. Choose a section to manage your business.</Text>
+        </View>
+        <View style={styles.managementGrid}>
+          <ManagementShortcut title="Manage menu" description="Meals, prices and availability" icon="🍽" onPress={() => router.push("/restaurant-menu" as any)} colors={colors} />
+          <ManagementShortcut title="Applications" description="View partner applications" icon="📄" onPress={() => router.push("/restaurant-profile" as any)} colors={colors} />
+          <ManagementShortcut title="My account" description="Your account details" icon="👤" onPress={() => router.push("/account-settings" as any)} colors={colors} />
+          <ManagementShortcut title="Settings" description="App preferences and settings" icon="⚙" onPress={() => router.push("/settings" as any)} colors={colors} />
+        </View>
+        <View style={styles.sectionIntro}>
+          <Text style={[styles.welcomeTitle, { color: colors.text }]}>Order overview</Text>
+          <Text style={[styles.welcomeSubtitle, { color: colors.textSecondary }]}>Track and process customer orders.</Text>
+        </View>
         <View style={styles.summaryRow}>
           <SummaryCard label="New Orders" value={pendingOrders.length} colors={colors} />
           <SummaryCard label="Accepted" value={acceptedOrders.length} colors={colors} />
@@ -272,6 +283,11 @@ export default function RestaurantDashboardScreen() {
 
 type ThemeColors = (typeof AppThemeColors)[keyof typeof AppThemeColors];
 
+function ManagementShortcut({ title, description, icon, onPress, colors }: { title: string; description: string; icon: string; onPress: () => void; colors: ThemeColors }) {
+  return <Pressable onPress={onPress} style={({ pressed }) => [styles.managementCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }, pressed && { opacity: 0.75 }]} accessibilityRole="button"><View style={[styles.managementIcon, { backgroundColor: colors.surface }]}><Text style={styles.managementIconText}>{icon}</Text></View><View style={styles.managementCopy}><Text style={[styles.managementTitle, { color: colors.text }]}>{title}</Text><Text style={[styles.managementDescription, { color: colors.textSecondary }]}>{description}</Text></View><Text style={[styles.managementArrow, { color: colors.textSecondary }]}>›</Text></Pressable>;
+}
+
+
 function SummaryCard({ label, value, colors }: { label: string; value: number; colors: ThemeColors }) {
   return (
     <View style={[styles.summaryCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
@@ -301,9 +317,9 @@ function OrderSection({
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
-        <Text style={[styles.sectionTitle, { color: colors.accent }]}>{title}</Text>
+        <Text style={[styles.sectionTitle, { color: colors.text }]}>{title}</Text>
 
-        <Text style={[styles.sectionCount, { backgroundColor: colors.surface, color: colors.accent }]}>{orders.length}</Text>
+        <Text style={[styles.sectionCount, { backgroundColor: colors.surface, color: colors.text }]}>{orders.length}</Text>
       </View>
 
       {orders.length === 0 ? (
@@ -353,7 +369,7 @@ function OrderSection({
             <View style={styles.totalRow}>
               <Text style={[styles.totalLabel, { color: colors.textSecondary }]}>Total</Text>
 
-              <Text style={[styles.totalAmount, { color: colors.accent }]}>
+              <Text style={[styles.totalAmount, { color: colors.text }]}>
                 R{order.totalAmount.toFixed(2)}
               </Text>
             </View>
@@ -443,12 +459,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
 
-  headerSmall: {
-    color: ORANGE,
-    fontSize: 14,
-    fontWeight: "700",
-    marginBottom: 5,
-  },
+  brandBlock: { flexDirection: "row", alignItems: "center", flex: 1, minWidth: 0 },
+  brandLogo: { width: 58, height: 58, marginRight: 14 },
+  brandCopy: { flex: 1, minWidth: 0 },
+  brandName: { fontSize: 18, fontWeight: "800", letterSpacing: 0.2, marginBottom: 3 },
+  headerActions: { flexDirection: "row", alignItems: "center", gap: 12 },
+  headerTextButton: { paddingVertical: 10, paddingHorizontal: 4 },
+  welcomeBlock: { marginBottom: Spacing.md },
+  welcomeTitle: { fontSize: 22, fontWeight: "800" },
+  welcomeSubtitle: { fontSize: 13, lineHeight: 19, marginTop: 4 },
+  sectionIntro: { marginBottom: Spacing.md },
+  managementGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginBottom: Spacing.xl },
 
   headerTitle: {
     color: "#FFFFFF",
@@ -462,24 +483,22 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
 
-  headerIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: ORANGE,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  headerIcon: { width: 42, height: 42, borderRadius: 21, borderWidth: 1, alignItems: "center", justifyContent: "center" },
 
-  headerIconText: {
-    fontSize: 24,
-  },
+  headerIconText: { fontSize: 22, fontWeight: "700" },
 
   content: {
     padding: Layout.cardPadding,
     paddingBottom: Spacing.xl,
   },
 
+  managementCard: { width: "48%", flexGrow: 1, minWidth: 230, minHeight: 96, borderRadius: 14, borderWidth: 1, padding: 14, flexDirection: "row", alignItems: "center" },
+  managementIcon: { width: 42, height: 42, borderRadius: 11, alignItems: "center", justifyContent: "center", marginRight: 11 },
+  managementIconText: { fontSize: 20 },
+  managementCopy: { flex: 1, minWidth: 0 },
+  managementTitle: { fontSize: 14, fontWeight: "800" },
+  managementDescription: { fontSize: 11, lineHeight: 15, marginTop: 4 },
+  managementArrow: { fontSize: 24, marginLeft: 6 },
   summaryRow: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -524,7 +543,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: Typography.subheading,
     fontWeight: "800",
-    color: NAVY,
+    color: "#111827",
   },
 
   sectionCount: {
