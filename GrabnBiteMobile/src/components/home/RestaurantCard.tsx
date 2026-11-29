@@ -8,6 +8,7 @@ interface RestaurantCardProps {
   imageUrl: string | null;
   preparationTime: string;
   location: string;
+  cardWidth?: number;
   onPress?: () => void;
 }
 
@@ -18,30 +19,41 @@ export default function RestaurantCard({
   imageUrl,
   preparationTime,
   location,
+  cardWidth,
   onPress,
 }: RestaurantCardProps) {
   const { theme } = useThemePreference();
   const colors = AppThemeColors[theme];
+
   return (
     <Pressable
-      style={({ pressed }) => [styles.card, { backgroundColor: colors.surfaceElevated }, pressed && styles.cardPressed]}
+      accessibilityRole="button"
+      accessibilityLabel={`View ${name} menu and details`}
+      style={({ pressed }) => [
+        styles.card,
+        {
+          width: cardWidth ?? 290,
+          marginRight: cardWidth ? 0 : 14,
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
+        },
+        pressed && styles.cardPressed,
+      ]}
       onPress={onPress}
     >
       {imageUrl ? (
-        <Image
-          source={{ uri: imageUrl }}
-          style={styles.image}
-          resizeMode="cover"
-        />
+        <Image source={{ uri: imageUrl }} style={styles.image} resizeMode="cover" />
       ) : (
-        <View style={[styles.imagePlaceholder, { backgroundColor: colors.surface }]}>
+        <View style={[styles.imagePlaceholder, { backgroundColor: colors.surfaceElevated }]}>
           <Text style={styles.placeholderIcon}>🍽️</Text>
-          <Text style={[styles.placeholderText, { color: colors.textSecondary }]}>No image available</Text>
+          <Text style={[styles.placeholderText, { color: colors.textSecondary }]}>
+            No image available
+          </Text>
         </View>
       )}
 
       <View style={styles.content}>
-        <Text style={[styles.name, { color: colors.accent }]} numberOfLines={1}>
+        <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
           {name}
         </Text>
 
@@ -61,29 +73,25 @@ export default function RestaurantCard({
             <View
               style={[
                 styles.statusDot,
-                {
-                  backgroundColor: isOpen ? "#F97316" : "#94A3B8",
-                },
+                { backgroundColor: isOpen ? "#16A34A" : "#94A3B8" },
               ]}
             />
-
             <Text
               style={[
                 styles.statusText,
-                {
-                  color: isOpen ? "#F97316" : "#64748B",
-                },
+                { color: isOpen ? "#16A34A" : colors.textSecondary },
               ]}
             >
               {isOpen ? "Open now" : "Closed"}
             </Text>
           </View>
 
-          {isOpen && (
+          {isOpen && preparationTime !== "Prep time unavailable" && (
             <>
               <Text style={styles.separator}>•</Text>
-
-              <Text style={[styles.time, { color: colors.textSecondary }]}>{preparationTime}</Text>
+              <Text style={[styles.time, { color: colors.textSecondary }]}>
+                {preparationTime}
+              </Text>
             </>
           )}
         </View>
@@ -94,38 +102,32 @@ export default function RestaurantCard({
 
 const styles = StyleSheet.create({
   card: {
-    width: 290,
     backgroundColor: "#FFFFFF",
-    borderRadius: 18,
+    borderRadius: 16,
+    borderWidth: 1,
     overflow: "hidden",
     marginRight: 14,
-
     shadowColor: "#000000",
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.18,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.09,
     shadowRadius: 8,
-
-    elevation: 4,
+    elevation: 2,
   },
 
   cardPressed: {
-    opacity: 0.85,
-    transform: [{ scale: 0.98 }],
+    opacity: 0.88,
+    transform: [{ scale: 0.99 }],
   },
 
   image: {
     width: "100%",
-    height: 165,
+    height: 170,
     backgroundColor: "#EEF2F6",
   },
 
   imagePlaceholder: {
     width: "100%",
-    height: 165,
-    backgroundColor: "#18384D",
+    height: 170,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -136,7 +138,6 @@ const styles = StyleSheet.create({
   },
 
   placeholderText: {
-    color: "#94A3B8",
     fontSize: 12,
   },
 
@@ -145,22 +146,21 @@ const styles = StyleSheet.create({
   },
 
   name: {
-    color: "#102A43",
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: "800",
   },
 
   cuisine: {
     marginTop: 5,
-    color: "#627487",
     fontSize: 13,
     lineHeight: 18,
+    minHeight: 36,
   },
 
   locationContainer: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 8,
+    marginTop: 9,
   },
 
   locationIcon: {
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
   details: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 12,
+    marginTop: 13,
   },
 
   statusContainer: {
@@ -198,12 +198,11 @@ const styles = StyleSheet.create({
 
   separator: {
     marginHorizontal: 7,
-    color: "#64748B",
+    color: "#94A3B8",
     fontSize: 12,
   },
 
   time: {
-    color: "#CBD5E1",
     fontSize: 12,
   },
 });
