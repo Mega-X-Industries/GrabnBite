@@ -489,13 +489,13 @@ function Field({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "#F8FAFC" },
   header: {
-    backgroundColor: "#071B2C",
+    backgroundColor: "#F8FAFC",
     paddingHorizontal: 22,
-    paddingTop: 54,
-    paddingBottom: 24,
+    paddingTop: 18,
+    paddingBottom: 8,
   },
-  back: { color: "#FDBA74", fontWeight: "700", marginBottom: 16 },
-  heading: { color: "#FFFFFF", fontSize: 24, fontWeight: "800" },
+  back: { color: "#F97316", fontWeight: "700", marginBottom: 6 },
+  heading: { color: "#071B2C", fontSize: 22, fontWeight: "800" },
   content: {
     width: "100%",
     maxWidth: 760,
