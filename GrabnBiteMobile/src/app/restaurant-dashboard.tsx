@@ -7,6 +7,7 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
+
   StyleSheet,
   Text,
   View,
@@ -22,6 +23,7 @@ import {
 import { getMyRestaurant } from "../services/restaurantService";
 import { useErrorFeedback } from "../context/ErrorFeedbackContext";
 import { getUserFacingError, logAppError } from "../services/errorHandler";
+import RestaurantSettingsSheet from "../components/RestaurantSettingsSheet";
 
 const NAVY = "#071B2C";
 const ORANGE = "#F28C28";
@@ -40,6 +42,7 @@ export default function RestaurantDashboardScreen() {
   const [restaurantName, setRestaurantName] = useState("");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [settingsVisible, setSettingsVisible] = useState(false);
 
   // EFFECTS / CALLBACK HOOKS
   useEffect(() => {
@@ -154,14 +157,13 @@ export default function RestaurantDashboardScreen() {
           </View>
         </View>
         <View style={styles.headerActions}>
-          <Pressable style={[styles.headerIcon, { backgroundColor: colors.surface, borderColor: colors.border }]} accessibilityRole="button" accessibilityLabel="Open settings" onPress={() => router.push("/settings" as any)}>
+          <Pressable style={[styles.headerIcon, { backgroundColor: colors.surface, borderColor: colors.border }]} accessibilityRole="button" accessibilityLabel="Open settings" onPress={() => setSettingsVisible(true)}>
             <Text style={[styles.headerIconText, { color: colors.text }]}>⚙</Text>
           </Pressable>
         </View>
       </View>
 
-      <ScrollView
-        contentContainerStyle={styles.content}
+      <RestaurantSettingsSheet visible={settingsVisible} onClose={() => setSettingsVisible(false)} />\n\n      <ScrollView\n        contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={refreshOrders} />
         }
