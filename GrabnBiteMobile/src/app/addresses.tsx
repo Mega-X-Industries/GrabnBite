@@ -235,18 +235,11 @@ export default function AddressesScreen() {
         contentContainerStyle={styles.content}
       >
         {/* Header */}
-        <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
+        <View style={styles.header}>
           <Pressable onPress={() => router.back()}>
-            <Text style={[styles.backButton, { color: colors.accent }]}>‹</Text>
+            <Text style={styles.backButton}>‹ Back</Text>
           </Pressable>
-
-          <View style={styles.headerTextContainer}>
-            <Text style={[styles.headerTitle, { color: colors.text }]}>My Addresses</Text>
-
-            <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
-              Manage your delivery locations
-            </Text>
-          </View>
+          <Text style={styles.headerTitle}>My Addresses</Text>
         </View>
 
         {/* Add Address */}
@@ -444,57 +437,26 @@ export default function AddressesScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F7F9FC",
-  },
+  container: { flex: 1, backgroundColor: "#F8FAFC" },
 
-  content: {
-    width: "100%",
-    maxWidth: 760,
-    alignSelf: "center",
-    paddingBottom: 50,
-  },
+  content: { width: "100%", maxWidth: 760, alignSelf: "center", padding: 20, paddingBottom: 50 },
 
-  header: {
-    backgroundColor: "#F8FAFC",
-    paddingHorizontal: 22,
-    paddingTop: 18,
-    paddingBottom: 8,
-    flexDirection: "row",
-    alignItems: "center",
-  },
+  header: { paddingBottom: 18, gap: 2 },
 
-  backButton: {
-    color: "#F97316",
-    fontSize: 30,
-    lineHeight: 34,
-    fontWeight: "700",
-    marginRight: 12,
-  },
+  backButton: { color: "#F97316", fontSize: 14, fontWeight: "700", marginBottom: 6 },
 
-  headerTextContainer: {
-    flex: 1,
-  },
 
-  headerTitle: {
-    color: "#071B2C",
-    fontSize: 22,
-    fontWeight: "800",
-  },
 
-  headerSubtitle: {
-    color: "#64748B",
-    fontSize: 13,
-    marginTop: 4,
-  },
+  headerTitle: { color: "#071B2C", fontSize: 22, fontWeight: "800" },
+
+
 
   addButton: {
-    marginHorizontal: 20,
-    marginTop: 16,
+    marginHorizontal: 0,
+    marginTop: 0,
     backgroundColor: "#F47721",
-    borderRadius: 12,
-    paddingVertical: 15,
+    borderRadius: 14,
+    paddingVertical: 14,
     alignItems: "center",
   },
 
@@ -552,19 +514,9 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
 
-  addressList: {
-    paddingHorizontal: 20,
-    marginTop: 16,
-  },
+  addressList: { paddingTop: 12 },
 
-  addressCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#E1E8EF",
-    padding: 18,
-    marginBottom: 12,
-  },
+  addressCard: { backgroundColor: "#FFFFFF", borderRadius: 14, borderWidth: 1, borderColor: "#E1E8EF", padding: 16, marginBottom: 12 },
 
   defaultCard: {
     borderColor: "#F97316",
