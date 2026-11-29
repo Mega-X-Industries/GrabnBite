@@ -682,7 +682,7 @@ const styles = StyleSheet.create({
 
   header: {
     backgroundColor: "#F8FAFC",
-    paddingTop: 18,
+    paddingTop: 0,
     paddingBottom: 8,
     marginBottom: 16,
     alignItems: "flex-start",
