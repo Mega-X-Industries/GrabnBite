@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
   logoutButtonText: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
   backText: { color: "#F97316", fontSize: 14, fontWeight: "700", paddingVertical: 6 },
   title: { color: "#071B2C", fontSize: 22, fontWeight: "800" },
-  content: { width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 20, paddingTop: 18, paddingBottom: 50 },
+  content: { width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 20, paddingTop: 0, paddingBottom: 50 },
   newApplicationButton: { minHeight: 48, borderRadius: 10, backgroundColor: "#F97316", alignItems: "center", justifyContent: "center", paddingHorizontal: 14, marginBottom: 16 },
   newApplicationButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
   disabled: { opacity: 0.6 },
