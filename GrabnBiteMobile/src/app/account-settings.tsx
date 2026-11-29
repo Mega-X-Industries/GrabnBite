@@ -475,7 +475,7 @@ function ActionButton({ title, onPress, loading, colors }: {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "#F8FAFC" },
-  header: { backgroundColor: "#F8FAFC", paddingHorizontal: 22, paddingTop: 18, paddingBottom: 8 },
+  header: { width: "100%", maxWidth: 760, alignSelf: "center", backgroundColor: "#F8FAFC", paddingHorizontal: 20, paddingTop: 18, paddingBottom: 8 },
   back: { color: "#F97316", fontWeight: "700", marginBottom: 6 },
   heading: { fontSize: 22, fontWeight: "800", color: "#071B2C" },
   content: { width: "100%", maxWidth: 760, alignSelf: "center", padding: 20, paddingBottom: 50 },
