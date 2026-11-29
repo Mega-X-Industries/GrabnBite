@@ -98,7 +98,9 @@ export default function RestaurantProfileEditScreen() {
     if (!token || !restaurant) return;
 
     try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      const permission = Platform.OS === "web"
+        ? { granted: true }
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
         showError({
           title: "Photo access is needed",
