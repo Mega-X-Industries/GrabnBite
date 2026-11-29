@@ -392,7 +392,7 @@ export default function RestaurantMenuScreen() {
    */
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <View style={styles.container}>
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -675,7 +675,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#F5F7FA",
+    backgroundColor: "#F8FAFC",
   },
 
   loadingText: {
@@ -719,7 +719,7 @@ const styles = StyleSheet.create({
   },
 
   addButton: {
-    backgroundColor: "#F47C20",
+    backgroundColor: "#F97316",
     paddingVertical: 15,
     borderRadius: 12,
     alignItems: "center",
@@ -814,8 +814,8 @@ const styles = StyleSheet.create({
   },
 
   categoryOptionSelected: {
-    backgroundColor: "#071B2C",
-    borderColor: "#071B2C",
+    backgroundColor: "#F97316",
+    borderColor: "#F97316",
   },
 
   categoryOptionText: {
