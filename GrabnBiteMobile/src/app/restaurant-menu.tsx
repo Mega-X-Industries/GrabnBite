@@ -29,11 +29,8 @@ import {
   uploadMenuItemImage,
 } from "../services/menuService";
 import { getMyRestaurant } from "../services/restaurantService";
-import { AppThemeColors, useThemePreference } from "../context/ThemeContext";
 
 export default function RestaurantMenuScreen() {
-  const { theme } = useThemePreference();
-  const colors = AppThemeColors[theme];
   const { user, token, loading: authLoading } = useAuth();
   const { showError } = useErrorFeedback();
 
@@ -691,19 +688,11 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
   },
 
-  backButton: {
-    display: "none",
-  },
-
   backText: {
     color: "#F97316",
     fontSize: 14,
     fontWeight: "700",
     marginBottom: 6,
-  },
-
-  headerText: {
-    flex: 1,
   },
 
   title: {
@@ -771,7 +760,7 @@ const styles = StyleSheet.create({
   },
 
   cancelText: {
-    color: "#F47C20",
+    color: "#F97316",
     fontWeight: "700",
   },
 
