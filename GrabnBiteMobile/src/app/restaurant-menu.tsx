@@ -399,14 +399,11 @@ export default function RestaurantMenuScreen() {
       >
         {/* Header */}
         <View style={styles.header}>
-          <Pressable style={styles.backButton} onPress={() => router.back()}>
-            <Text style={styles.backText}>←</Text>
+          <Pressable onPress={() => router.back()}>
+            <Text style={styles.backText}>‹ Back</Text>
           </Pressable>
-
-          <View style={styles.headerText}>
-            <Text style={styles.title}>Manage Menu</Text>
-            <Text style={styles.restaurantName}>{restaurantName}</Text>
-          </View>
+          <Text style={styles.title}>Manage Menu</Text>
+          <Text style={styles.restaurantName}>{restaurantName}</Text>
         </View>
 
         {/* Error */}
@@ -663,13 +660,13 @@ export default function RestaurantMenuScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F5F7FA",
+    backgroundColor: "#F8FAFC",
   },
 
   content: {
     padding: 20,
     paddingBottom: 50,
-    maxWidth: 1000,
+    maxWidth: 760,
     width: "100%",
     alignSelf: "center",
   },
@@ -687,24 +684,22 @@ const styles = StyleSheet.create({
   },
 
   header: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 24,
+    backgroundColor: "#F8FAFC",
+    paddingTop: 18,
+    paddingBottom: 8,
+    marginBottom: 16,
+    alignItems: "flex-start",
   },
 
   backButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "#071B2C",
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 14,
+    display: "none",
   },
 
   backText: {
-    color: "#fff",
-    fontSize: 25,
+    color: "#F97316",
+    fontSize: 14,
+    fontWeight: "700",
+    marginBottom: 6,
   },
 
   headerText: {
@@ -712,15 +707,15 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: "800",
     color: "#071B2C",
   },
 
   restaurantName: {
-    marginTop: 3,
-    color: "#6B7280",
-    fontSize: 15,
+    marginTop: 4,
+    color: "#64748B",
+    fontSize: 13,
   },
 
   addButton: {
@@ -937,7 +932,7 @@ const styles = StyleSheet.create({
   },
 
   photoButton: {
-    backgroundColor: "#071B2C",
+    backgroundColor: "#F97316",
     borderRadius: 9,
     paddingVertical: 11,
     alignItems: "center",
