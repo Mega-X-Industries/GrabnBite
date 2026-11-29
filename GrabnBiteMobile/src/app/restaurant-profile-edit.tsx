@@ -366,7 +366,6 @@ export default function RestaurantProfileEditScreen() {
         />
         <View style={styles.imageSection} {...(Platform.OS === "web" ? ({ onDragOver: (event: any) => event.preventDefault(), onDrop: handleDroppedImage } as any) : {})}>
           <Text style={styles.label}>Restaurant cover image</Text>
-          {Platform.OS === "web" ? <Text style={styles.helper}>Drag and drop a JPEG, PNG or WebP image here, or browse below.</Text> : null}
           {imageUrl ? (
             <Image
               source={{ uri: imageUrl }}
@@ -410,20 +409,10 @@ export default function RestaurantProfileEditScreen() {
           {imageUploadError ? (
             <Text style={styles.imageError}>{imageUploadError}</Text>
           ) : null}
-          <Text style={styles.helper}>
-            Displayed to customers as your restaurant cover image. JPEG, PNG or WebP; maximum file size: 5 MB.
-          </Text>
         </View>
-        <Text style={styles.helper}>
-          Select a suggested address whenever you change the restaurant location. Coordinates are saved automatically.
-        </Text>
         <View style={styles.openRow}>
           <View style={{ flex: 1 }}>
             <Text style={styles.label}>Accepting orders (open)</Text>
-            <Text style={styles.helper}>
-              This changes the restaurant&apos;s open/closed status, not its
-              approval.
-            </Text>
           </View>
           <Switch value={isOpen} onValueChange={setIsOpen} />
         </View>
