@@ -151,15 +151,15 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        <View style={[styles.hero, { backgroundColor: colors.navy }]}>
+        <View style={[styles.hero, { backgroundColor: colors.background }]}>
           <View style={styles.heroContent}>
             <Text style={[styles.eyebrow, { color: colors.accent }]}>
               GOOD FOOD. GREAT LOCAL RESTAURANTS.
             </Text>
 
-            <Text style={styles.heroTitle}>What are you craving today?</Text>
+            <Text style={[styles.heroTitle, { color: colors.text }]}>What are you craving today?</Text>
 
-            <Text style={styles.heroSubtitle}>
+            <Text style={[styles.heroSubtitle, { color: colors.textSecondary }]}>
               Discover restaurants on GrubnBite and find something delicious.
             </Text>
 
@@ -325,7 +325,6 @@ const styles = StyleSheet.create({
   },
 
   heroTitle: {
-    color: "#FFFFFF",
     fontSize: Typography.display,
     fontWeight: "800",
     lineHeight: 38,
@@ -333,7 +332,6 @@ const styles = StyleSheet.create({
   },
 
   heroSubtitle: {
-    color: "#D5E0E8",
     fontSize: 14,
     lineHeight: 21,
     marginBottom: Spacing.lg,
