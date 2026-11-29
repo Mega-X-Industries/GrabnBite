@@ -340,8 +340,11 @@ const styles = StyleSheet.create({
   },
 
   content: {
+    width: "100%",
+    maxWidth: 760,
+    alignSelf: "center",
     padding: 20,
-    paddingBottom: 40,
+    paddingBottom: 50,
   },
 
   center: {
@@ -359,27 +362,23 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 25,
+    marginBottom: 20,
   },
 
   backButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: "#FFFFFF",
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 12,
+    paddingVertical: 4,
+    paddingRight: 12,
   },
 
   backIcon: {
-    fontSize: 32,
-    color: "#071B2C",
-    lineHeight: 34,
+    fontSize: 28,
+    color: "#F97316",
+    lineHeight: 32,
+    fontWeight: "700",
   },
 
   title: {
-    fontSize: 25,
+    fontSize: 22,
     fontWeight: "800",
     color: "#071B2C",
   },
@@ -405,7 +404,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderRadius: 18,
     padding: 18,
-    marginBottom: 14,
+    marginBottom: 12,
   },
 
   orderTop: {
