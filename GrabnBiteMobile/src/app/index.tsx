@@ -1,5 +1,5 @@
 import { useRouter, type Href } from "expo-router";
-import {useCallback, useEffect, useMemo, useState, useRef} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from "react-native";
 
 import CustomerBottomNav from "../components/CustomerBottomNav";
@@ -29,8 +30,16 @@ export default function HomeScreen() {
   const { theme } = useThemePreference();
   const { user } = useAuth();
   const { showError } = useErrorFeedback();
+  const { width } = useWindowDimensions();
   const colors = AppThemeColors[theme];
   const normalizedRole = user?.role?.trim().toLowerCase();
+  const isWideLayout = width >= 760;
+  const contentWidth = Math.min(width, 1200) - Layout.screenHorizontal * 2;
+  const gridColumns = width >= 1120 ? 3 : 2;
+  const restaurantCardWidth = Math.max(
+    250,
+    (contentWidth - (gridColumns - 1) * 14) / gridColumns,
+  );
 
   useEffect(() => {
     if (!normalizedRole || normalizedRole === "customer") {
@@ -49,36 +58,38 @@ export default function HomeScreen() {
   const [search, setSearch] = useState("");
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(false);
 
   const loadRestaurantsRetryRef = useRef<() => void>(() => {});
 
   const loadRestaurants = useCallback(async () => {
+    setLoading(true);
     try {
       const data = await getRestaurants();
-      setError("");
+      setError(false);
 
-      // Only show approved restaurants to customers.
-      const approvedRestaurants = data.filter(
-        (restaurant) => restaurant.isApproved,
-      );
-
-      setRestaurants(approvedRestaurants);
+      // Customers should only discover restaurants approved by an administrator.
+      setRestaurants(data.filter((restaurant) => restaurant.isApproved));
     } catch (err) {
       logAppError("Loading restaurant list", err);
-      setError("failed");
-      showError(getUserFacingError(err, {
-        title: "We could not load restaurants",
-        message: "Restaurants are not available right now because GrabnBite could not retrieve them. Please try again shortly.",
-        actionLabel: "Try again",
-      }), () => { setLoading(true); loadRestaurantsRetryRef.current(); });
+      setError(true);
+      showError(
+        getUserFacingError(err, {
+          title: "We could not load restaurants",
+          message: "Restaurants are not available right now. Please try again shortly.",
+          actionLabel: "Try again",
+        }),
+        () => loadRestaurantsRetryRef.current(),
+      );
     } finally {
       setLoading(false);
     }
   }, [showError]);
 
   useEffect(() => {
-    loadRestaurantsRetryRef.current = () => { void loadRestaurants(); };
+    loadRestaurantsRetryRef.current = () => {
+      void loadRestaurants();
+    };
   }, [loadRestaurants]);
 
   useEffect(() => {
@@ -99,7 +110,8 @@ export default function HomeScreen() {
       return (
         restaurant.name.toLowerCase().includes(searchTerm) ||
         restaurant.description.toLowerCase().includes(searchTerm) ||
-        restaurant.address.toLowerCase().includes(searchTerm)
+        restaurant.address.toLowerCase().includes(searchTerm) ||
+        (restaurant.location ?? "").toLowerCase().includes(searchTerm)
       );
     });
   }, [restaurants, search]);
@@ -107,6 +119,29 @@ export default function HomeScreen() {
   if (user && normalizedRole !== "customer") {
     return null;
   }
+
+  const renderRestaurantCard = (restaurant: Restaurant) => (
+    <RestaurantCard
+      key={restaurant.restaurantId}
+      cardWidth={isWideLayout ? restaurantCardWidth : undefined}
+      name={restaurant.name}
+      cuisine={restaurant.description}
+      location={restaurant.location?.trim() || "Location unavailable"}
+      isOpen={restaurant.isOpen}
+      imageUrl={restaurant.imageUrl}
+      preparationTime={
+        restaurant.averagePreparationTimeMinutes != null
+          ? `${restaurant.averagePreparationTimeMinutes} min prep`
+          : "Prep time unavailable"
+      }
+      onPress={() =>
+        router.push({
+          pathname: "/restaurant",
+          params: { restaurantId: restaurant.restaurantId },
+        })
+      }
+    />
+  );
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -116,104 +151,139 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* Hero */}
-        <View style={[styles.hero, { backgroundColor: colors.header }]}>
+        <View style={[styles.hero, { backgroundColor: colors.navy }]}>
           <View style={styles.heroContent}>
-            <Text style={[styles.eyebrow, { color: colors.accent }]}>DELIVERING GREAT FOOD</Text>
+            <Text style={[styles.eyebrow, { color: colors.accent }]}>
+              GOOD FOOD. GREAT LOCAL RESTAURANTS.
+            </Text>
 
-            <Text style={[styles.heroTitle, { color: colors.headerText }]}>What are you craving today?</Text>
+            <Text style={styles.heroTitle}>What are you craving today?</Text>
 
-            <Text style={[styles.heroSubtitle, { color: colors.textSecondary }]}>
-              Find your favourite meals from restaurants near you.
+            <Text style={styles.heroSubtitle}>
+              Discover restaurants on GrubnBite and find something delicious.
             </Text>
 
             <SearchBar value={search} onChangeText={setSearch} />
           </View>
         </View>
 
-        {/* Categories */}
         <View style={styles.section}>
           <SectionHeader
-            title="Browse categories"
-            subtitle="Find something you're in the mood for"
+            title="Explore by category"
+            subtitle="Choose what you're in the mood for"
           />
-
           <CategoryList onSelectCategory={setSearch} />
         </View>
 
-        {/* Restaurants */}
         <View style={styles.section}>
           <SectionHeader
-            title="Restaurants near you"
-            subtitle="Fresh food delivered to your door"
+            title={search.trim() ? "Search results" : "Discover restaurants"}
+            subtitle={
+              search.trim()
+                ? `Restaurants matching "${search.trim()}"`
+                : "Browse approved restaurants available on GrubnBite"
+            }
           />
 
           {loading && (
-            <View style={styles.center}>
-              <ActivityIndicator size="large" color="#F97316" />
-
-              <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
-                Finding restaurants near you...
+            <View style={styles.stateContainer}>
+              <ActivityIndicator size="large" color={colors.accent} />
+              <Text style={[styles.stateText, { color: colors.textSecondary }]}>
+                Loading restaurants...
               </Text>
             </View>
           )}
 
-          {!loading && error === "" && filteredRestaurants.length === 0 && (
-            <View style={styles.emptyContainer}>
-              <Text style={styles.emptyIcon}>🍽️</Text>
-
-              <Text style={[styles.emptyTitle, { color: colors.text }]}>No restaurants found</Text>
-
-              <Text style={styles.emptyText}>
-                Try searching for another restaurant or type of food.
-              </Text>
-            </View>
-          )}
-
-          {!loading && error === "" && filteredRestaurants.length > 0 && (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.restaurantList}
+          {!loading && error && (
+            <View
+              style={[
+                styles.messageCard,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
             >
-              {filteredRestaurants.map((restaurant) => (
-                <RestaurantCard
-                  key={restaurant.restaurantId}
-                  name={restaurant.name}
-                  cuisine={restaurant.description}
-                  location={restaurant.location?.trim() || "Location unavailable"}
-                  isOpen={restaurant.isOpen}
-                  imageUrl={restaurant.imageUrl}
-                  preparationTime={
-                    restaurant.averagePreparationTimeMinutes != null
-                      ? `${restaurant.averagePreparationTimeMinutes} min prep`
-                      : "Prep time unavailable"
-                  }
-                  onPress={() =>
-                    router.push({
-                      pathname: "/restaurant",
-                      params: {
-                        restaurantId: restaurant.restaurantId,
-                      },
-                    })
-                  }
-                />
-              ))}
-            </ScrollView>
+              <Text style={styles.messageIcon}>⚠️</Text>
+              <Text style={[styles.messageTitle, { color: colors.text }]}>
+                Restaurants couldn't be loaded
+              </Text>
+              <Text style={[styles.messageText, { color: colors.textSecondary }]}>
+                Check your connection and try again.
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => loadRestaurantsRetryRef.current()}
+                style={({ pressed }) => [
+                  styles.retryButton,
+                  { backgroundColor: colors.accent },
+                  pressed && styles.buttonPressed,
+                ]}
+              >
+                <Text style={styles.retryButtonText}>Try again</Text>
+              </Pressable>
+            </View>
+          )}
+
+          {!loading && !error && filteredRestaurants.length === 0 && (
+            <View
+              style={[
+                styles.messageCard,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <Text style={styles.messageIcon}>🍽️</Text>
+              <Text style={[styles.messageTitle, { color: colors.text }]}>
+                {search.trim() ? "No matching restaurants" : "No restaurants available yet"}
+              </Text>
+              <Text style={[styles.messageText, { color: colors.textSecondary }]}>
+                {search.trim()
+                  ? "Try another restaurant name, cuisine or location."
+                  : "Approved restaurants will appear here when they become available."}
+              </Text>
+              {search.trim() !== "" && (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setSearch("")}
+                  style={({ pressed }) => [
+                    styles.clearSearchButton,
+                    { borderColor: colors.accent },
+                    pressed && styles.buttonPressed,
+                  ]}
+                >
+                  <Text style={[styles.clearSearchText, { color: colors.accent }]}>
+                    Clear search
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+          )}
+
+          {!loading && !error && filteredRestaurants.length > 0 && (
+            isWideLayout ? (
+              <View style={styles.restaurantGrid}>
+                {filteredRestaurants.map(renderRestaurantCard)}
+              </View>
+            ) : (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.restaurantList}
+              >
+                {filteredRestaurants.map(renderRestaurantCard)}
+              </ScrollView>
+            )
           )}
         </View>
       </ScrollView>
 
-      {user?.role?.toLowerCase() === "customer" && (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Open GrabnBite support chat"
-        onPress={() => router.push("/chatbot" as Href)}
-        style={[styles.chatButton, { backgroundColor: colors.accent }]}
-      >
-        <Text style={styles.chatButtonIcon}>✦</Text>
-        <Text style={styles.chatButtonLabel}>Help</Text>
-      </Pressable>
+      {user?.role?.trim().toLowerCase() === "customer" && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open GrabnBite support chat"
+          onPress={() => router.push("/chatbot" as Href)}
+          style={[styles.chatButton, { backgroundColor: colors.accent }]}
+        >
+          <Text style={styles.chatButtonIcon}>✦</Text>
+          <Text style={styles.chatButtonLabel}>Help</Text>
+        </Pressable>
       )}
 
       <CustomerBottomNav />
@@ -222,6 +292,148 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+
+  scrollContent: {
+    paddingBottom: 112,
+  },
+
+  hero: {
+    width: "100%",
+    maxWidth: 1200,
+    alignSelf: "center",
+    marginTop: Spacing.sm,
+    paddingHorizontal: Layout.screenHorizontal,
+    paddingTop: Spacing.xxl,
+    paddingBottom: Spacing.xxl,
+    borderRadius: Radius.panel,
+  },
+
+  heroContent: {
+    width: "100%",
+    maxWidth: 900,
+    alignSelf: "center",
+  },
+
+  eyebrow: {
+    fontSize: 11,
+    fontWeight: "800",
+    letterSpacing: 1.4,
+    marginBottom: 10,
+  },
+
+  heroTitle: {
+    color: "#FFFFFF",
+    fontSize: Typography.display,
+    fontWeight: "800",
+    lineHeight: 38,
+    marginBottom: 8,
+  },
+
+  heroSubtitle: {
+    color: "#D5E0E8",
+    fontSize: 14,
+    lineHeight: 21,
+    marginBottom: Spacing.lg,
+    maxWidth: 460,
+  },
+
+  section: {
+    width: "100%",
+    maxWidth: 1200,
+    alignSelf: "center",
+    paddingHorizontal: Layout.screenHorizontal,
+    paddingTop: Spacing.xl,
+  },
+
+  stateContainer: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: Spacing.xxl,
+  },
+
+  stateText: {
+    marginTop: 12,
+    fontSize: 13,
+  },
+
+  messageCard: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: Spacing.xxl,
+    paddingHorizontal: Spacing.lg,
+    borderWidth: 1,
+    borderRadius: Radius.panel,
+  },
+
+  messageIcon: {
+    fontSize: 38,
+    marginBottom: 10,
+  },
+
+  messageTitle: {
+    fontSize: 17,
+    fontWeight: "800",
+    textAlign: "center",
+    marginBottom: 6,
+  },
+
+  messageText: {
+    fontSize: 13,
+    lineHeight: 19,
+    textAlign: "center",
+    maxWidth: 380,
+  },
+
+  retryButton: {
+    minWidth: 120,
+    minHeight: 42,
+    paddingHorizontal: 20,
+    borderRadius: Radius.control,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: Spacing.lg,
+  },
+
+  retryButtonText: {
+    color: "#FFFFFF",
+    fontSize: 13,
+    fontWeight: "800",
+  },
+
+  clearSearchButton: {
+    minHeight: 40,
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderRadius: Radius.control,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: Spacing.lg,
+  },
+
+  clearSearchText: {
+    fontSize: 13,
+    fontWeight: "800",
+  },
+
+  restaurantList: {
+    paddingBottom: 10,
+    paddingRight: 20,
+  },
+
+  restaurantGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 14,
+    paddingBottom: 10,
+  },
+
+  buttonPressed: {
+    opacity: 0.78,
+  },
+
   chatButton: {
     position: "absolute",
     right: 18,
@@ -241,111 +453,16 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
   },
-  chatButtonIcon: { color: "#FFFFFF", fontSize: 18, fontWeight: "900" },
-  chatButtonLabel: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
 
-  container: {
-    flex: 1,
-    backgroundColor: "#FFFFFF",
-  },
-
-  scrollContent: {
-    paddingBottom: 104,
-  },
-
-  hero: {
-    backgroundColor: "#071B2C",
-    paddingHorizontal: Layout.screenHorizontal,
-    paddingTop: Spacing.lg,
-    paddingBottom: Spacing.xl,
-  },
-
-  heroContent: {
-    width: "100%",
-    maxWidth: 1200,
-    alignSelf: "center",
-  },
-
-  eyebrow: {
-    color: "#F97316",
-    fontSize: 11,
-    fontWeight: "800",
-    letterSpacing: 1.5,
-    marginBottom: 10,
-  },
-
-  heroTitle: {
-    color: "#FFFFFF",
-    fontSize: Typography.title,
-    fontWeight: "800",
-    lineHeight: 32,
-    marginBottom: 8,
-  },
-
-  heroSubtitle: {
-    color: "#AFC0CC",
-    fontSize: 14,
-    lineHeight: 20,
-    marginBottom: 22,
-    maxWidth: 420,
-  },
-
-  section: {
-    width: "100%",
-    maxWidth: 1200,
-    alignSelf: "center",
-    paddingHorizontal: Layout.screenHorizontal,
-    paddingTop: Spacing.lg,
-  },
-
-  center: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: Spacing.xl,
-  },
-
-  loadingText: {
-    marginTop: 12,
-    color: "#AFC0CC",
-    fontSize: 13,
-  },
-
-  errorText: {
-    color: "#FCA5A5",
-    fontSize: 14,
-    textAlign: "center",
-  },
-
-  restaurantList: {
-    paddingBottom: 8,
-    paddingRight: 20,
-  },
-
-  emptyContainer: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: Spacing.xl,
-    paddingHorizontal: Layout.screenHorizontal,
-    backgroundColor: "#0D2638",
-    borderRadius: Radius.panel,
-  },
-
-  emptyIcon: {
-    fontSize: 42,
-    marginBottom: 10,
-  },
-
-  emptyTitle: {
+  chatButtonIcon: {
     color: "#FFFFFF",
     fontSize: 18,
-    fontWeight: "800",
-    marginBottom: 6,
+    fontWeight: "900",
   },
 
-  emptyText: {
-    color: "#AFC0CC",
+  chatButtonLabel: {
+    color: "#FFFFFF",
     fontSize: 13,
-    textAlign: "center",
-    lineHeight: 19,
+    fontWeight: "800",
   },
 });
