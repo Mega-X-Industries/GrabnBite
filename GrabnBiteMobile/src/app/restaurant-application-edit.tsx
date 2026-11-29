@@ -170,9 +170,9 @@ const emptyForm: DraftForm = {
     "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
   ].map((dayOfWeek) => ({
     dayOfWeek,
-    isOpen: false,
-    openingTime: null,
-    closingTime: null,
+    isOpen: true,
+    openingTime: "09:00",
+    closingTime: "21:00",
   })),
 };
 
@@ -267,9 +267,15 @@ export default function RestaurantApplicationEditScreen() {
             const saved = result.operatingHours.find((hour) => hour.dayOfWeek === dayOfWeek);
             return {
               dayOfWeek,
-              isOpen: saved?.isOpen ?? false,
-              openingTime: saved?.openingTime?.slice(0, 5) ?? null,
-              closingTime: saved?.closingTime?.slice(0, 5) ?? null,
+              // Apply the standard 09:00–21:00 schedule to days with no saved
+              // hours, while preserving any hours the restaurant owner changed.
+              isOpen: saved?.isOpen ?? true,
+              openingTime: saved
+                ? saved.openingTime?.slice(0, 5) ?? null
+                : "09:00",
+              closingTime: saved
+                ? saved.closingTime?.slice(0, 5) ?? null
+                : "21:00",
             };
           }),
         });
