@@ -117,6 +117,16 @@ export default function RestaurantProfileEditScreen() {
       if (result.canceled || result.assets.length === 0) return;
 
       const asset = result.assets[0];
+      if (asset.fileSize && asset.fileSize > 5 * 1024 * 1024) {
+        setImageUploadError("The image must be 5 MB or smaller.");
+        setImageUploadMessage("");
+        return;
+      }
+      if (asset.mimeType && !["image/jpeg", "image/png", "image/webp"].includes(asset.mimeType)) {
+        setImageUploadError("Please choose a JPEG, PNG or WebP image.");
+        setImageUploadMessage("");
+        return;
+      }
       setImageUploadMessage("");
       setImageUploadError("");
       setUploadingImage(true);
@@ -134,6 +144,8 @@ export default function RestaurantProfileEditScreen() {
       setImageUploadMessage("Restaurant cover image uploaded successfully.");
     } catch (imageError) {
       logAppError("Selecting or uploading restaurant cover image", imageError);
+      setImageUploadError("We could not upload that image. Please try again.");
+      setImageUploadMessage("");
       showError(getUserFacingError(imageError, {
         title: "We couldn't update your cover image",
         message: "Your current cover image has not been changed. Please check photo access and try again.",
