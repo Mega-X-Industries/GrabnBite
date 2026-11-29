@@ -278,10 +278,10 @@ export default function AccountSettingsScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <View style={[styles.header, { backgroundColor: colors.header }]}>
-        <Pressable onPress={() => router.back()}>
-          <Text style={styles.back}>‹  My Account</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={[styles.backButton, { backgroundColor: colors.accentSoft }]}>
+          <Text style={[styles.backButtonText, { color: colors.accent }]}>‹</Text>
         </Pressable>
-        <Text style={[styles.heading, { color: colors.headerText }]}>Personal account</Text>
+        <Text style={[styles.heading, { color: colors.accent }]}>My Account</Text>
         <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
           Update your details, email, password and profile picture
         </Text>
@@ -414,11 +414,12 @@ function ActionButton({ title, onPress, loading, colors }: {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: { paddingHorizontal: 20, paddingTop: 28, paddingBottom: 28 },
-  back: { color: "#FDBA74", fontWeight: "700", marginBottom: 15 },
-  heading: { fontSize: 26, fontWeight: "800" },
+  header: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 24, flexDirection: "row", alignItems: "center", gap: 12 },
+  backButton: { width: 42, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  backButtonText: { fontSize: 34, lineHeight: 38, marginTop: -4, fontWeight: "600" },
+  heading: { flex: 1, fontSize: 25, fontWeight: "800" },
   headerSubtitle: { fontSize: 13, marginTop: 6 },
-  content: { width: "100%", maxWidth: 760, alignSelf: "center", padding: 18, paddingBottom: 60 },
+  content: { width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 20, paddingTop: 0, paddingBottom: 60 },
   feedback: { borderRadius: 10, padding: 13, marginBottom: 14 },
   section: { borderWidth: 1, borderRadius: 15, padding: 16, marginBottom: 16 },
   sectionTitle: { fontSize: 17, fontWeight: "800", marginBottom: 14 },
