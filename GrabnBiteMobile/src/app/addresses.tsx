@@ -450,22 +450,26 @@ const styles = StyleSheet.create({
   },
 
   content: {
-    paddingBottom: 120,
+    width: "100%",
+    maxWidth: 760,
+    alignSelf: "center",
+    paddingBottom: 50,
   },
 
   header: {
-    backgroundColor: "#FFFFFF",
-    paddingHorizontal: 20,
-    paddingTop: 28,
-    paddingBottom: 28,
+    backgroundColor: "#F8FAFC",
+    paddingHorizontal: 22,
+    paddingTop: 18,
+    paddingBottom: 8,
     flexDirection: "row",
     alignItems: "center",
   },
 
   backButton: {
-    color: "#FFFFFF",
-    fontSize: 40,
-    lineHeight: 40,
+    color: "#F97316",
+    fontSize: 30,
+    lineHeight: 34,
+    fontWeight: "700",
     marginRight: 12,
   },
 
@@ -474,20 +478,20 @@ const styles = StyleSheet.create({
   },
 
   headerTitle: {
-    color: "#FFFFFF",
-    fontSize: 26,
+    color: "#071B2C",
+    fontSize: 22,
     fontWeight: "800",
   },
 
   headerSubtitle: {
-    color: "#CBD5E1",
+    color: "#64748B",
     fontSize: 13,
     marginTop: 4,
   },
 
   addButton: {
     marginHorizontal: 20,
-    marginTop: 20,
+    marginTop: 16,
     backgroundColor: "#F47721",
     borderRadius: 12,
     paddingVertical: 15,
@@ -550,7 +554,7 @@ const styles = StyleSheet.create({
 
   addressList: {
     paddingHorizontal: 20,
-    marginTop: 20,
+    marginTop: 16,
   },
 
   addressCard: {
@@ -559,7 +563,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#E1E8EF",
     padding: 18,
-    marginBottom: 14,
+    marginBottom: 12,
   },
 
   defaultCard: {
