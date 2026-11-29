@@ -158,7 +158,11 @@ export default function RestaurantDashboardScreen() {
         </View>
         <View style={styles.headerActions}>
           <Pressable style={[styles.headerIcon, { backgroundColor: colors.surface, borderColor: colors.border }]} accessibilityRole="button" accessibilityLabel="Open settings" onPress={() => setSettingsVisible(true)}>
-            <Text style={[styles.headerIconText, { color: colors.text }]}>⚙</Text>
+            <View style={styles.menuIcon}>
+              <View style={[styles.menuLine, { backgroundColor: colors.text }]} />
+              <View style={[styles.menuLine, { backgroundColor: colors.text }]} />
+              <View style={[styles.menuLine, { backgroundColor: colors.text }]} />
+            </View>
           </Pressable>
         </View>
       </View>
@@ -423,7 +427,8 @@ const styles = StyleSheet.create({
 
   headerIcon: { width: 42, height: 42, borderRadius: 21, borderWidth: 1, alignItems: "center", justifyContent: "center" },
 
-  headerIconText: { fontSize: 22, fontWeight: "700" },
+  menuIcon: { width: 21, height: 16, justifyContent: "space-between" },
+  menuLine: { height: 2, width: 21, borderRadius: 2 },
 
   content: {
     padding: Layout.cardPadding,
