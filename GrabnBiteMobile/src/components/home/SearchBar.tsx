@@ -9,16 +9,23 @@ interface SearchBarProps {
 export default function SearchBar({ value, onChangeText }: SearchBarProps) {
   const { theme } = useThemePreference();
   const colors = AppThemeColors[theme];
-  return (
-    <View style={[styles.container, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
-      <Text style={styles.icon}>⌕</Text>
 
+  return (
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+      ]}
+    >
+      <Text style={[styles.icon, { color: colors.accent }]}>⌕</Text>
       <TextInput
         style={[styles.input, { color: colors.text }]}
-        placeholder="Search for food or restaurants..."
-        placeholderTextColor="#7F94A3"
+        placeholder="Search restaurants, cuisine or location..."
+        placeholderTextColor={colors.textSecondary}
         value={value}
         onChangeText={onChangeText}
+        returnKeyType="search"
+        accessibilityLabel="Search restaurants by name, cuisine or location"
       />
     </View>
   );
@@ -29,10 +36,8 @@ const styles = StyleSheet.create({
     height: 54,
     width: "100%",
     maxWidth: 700,
-    backgroundColor: "#0D2638",
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#18384D",
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
@@ -40,13 +45,11 @@ const styles = StyleSheet.create({
 
   icon: {
     fontSize: 26,
-    color: "#F97316",
     marginRight: 10,
   },
 
   input: {
     flex: 1,
     fontSize: 15,
-    color: "#FFFFFF",
   },
 });
