@@ -149,9 +149,8 @@ export default function RestaurantDashboardScreen() {
         <View style={styles.brandBlock}>
           <Image source={logo} style={styles.brandLogo} resizeMode="contain" accessibilityLabel="GrubnBite logo" />
           <View style={styles.brandCopy}>
-            <Text style={[styles.brandName, { color: colors.headerText }]}>GrubnBite</Text>
-            <Text style={[styles.headerTitle, { color: colors.headerText }]}>Restaurant dashboard</Text>
-            <Text numberOfLines={1} style={[styles.headerEmail, { color: colors.textSecondary }]}>{restaurantName || user?.email || "Manage your restaurant"}</Text>
+            <Text style={styles.brandName}>GrubnBite</Text>
+            <Text numberOfLines={1} style={[styles.headerEmail, { color: colors.textSecondary }]}>{restaurantName || "Your restaurant"}</Text>
           </View>
         </View>
         <View style={styles.headerActions}>
@@ -405,17 +404,11 @@ const styles = StyleSheet.create({
   brandBlock: { flexDirection: "row", alignItems: "center", flex: 1, minWidth: 0 },
   brandLogo: { width: 58, height: 58, marginRight: 14 },
   brandCopy: { flex: 1, minWidth: 0 },
-  brandName: { fontSize: 18, fontWeight: "800", letterSpacing: 0.2, marginBottom: 3 },
+  brandName: { color: ORANGE, fontSize: 27, lineHeight: 32, fontWeight: "900", letterSpacing: 0.3 },
   headerActions: { flexDirection: "row", alignItems: "center", gap: 12 },
   welcomeBlock: { marginBottom: Spacing.md },
   welcomeTitle: { fontSize: 22, fontWeight: "800" },
   welcomeSubtitle: { fontSize: 13, lineHeight: 19, marginTop: 4 },
-
-  headerTitle: {
-    color: "#FFFFFF",
-    fontSize: Typography.title,
-    fontWeight: "800",
-  },
 
   headerEmail: {
     color: "#D7E0E7",
