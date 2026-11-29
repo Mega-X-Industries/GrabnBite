@@ -30,11 +30,11 @@ export default function SettingsScreen() {
         {user?.role === "Restaurant" ? (
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: colors.accent }]}>Restaurant Management</Text>
-            <SettingsLink icon="🏠" title="Edit Restaurant Profile" description="Update your restaurant details and cover image" onPress={() => router.push("/restaurant-profile-edit")} colors={colors} />
-            <SettingsLink icon="📋" title="Partner Applications" description="View application status or start another restaurant application" onPress={() => router.push("/restaurant-profile")} colors={colors} />
-            <SettingsLink icon="👤" title="My Account" description="Update your account details" onPress={() => router.push("/account-settings" as any)} colors={colors} />
-            <SettingsLink icon="🍽️" title="Manage Menu" description="Add, edit or remove menu items and pictures" onPress={() => router.push("/restaurant-menu")} colors={colors} />
-            <SettingsLink icon="📂" title="Manage Menu Categories" description="Create, rename or remove menu categories" onPress={() => router.push("/restaurant-categories")} colors={colors} />
+            <SettingsLink title="Edit Restaurant Profile" description="Update your restaurant details and cover image" onPress={() => router.push("/restaurant-profile-edit")} colors={colors} />
+            <SettingsLink title="Partner Applications" description="View application status or start another restaurant application" onPress={() => router.push("/restaurant-profile")} colors={colors} />
+            <SettingsLink title="My Account" description="Update your account details" onPress={() => router.push("/account-settings" as any)} colors={colors} />
+            <SettingsLink title="Manage Menu" description="Add, edit or remove menu items and pictures" onPress={() => router.push("/restaurant-menu")} colors={colors} />
+            <SettingsLink title="Manage Menu Categories" description="Create, rename or remove menu categories" onPress={() => router.push("/restaurant-categories")} colors={colors} />
           </View>
         ) : null}
 
@@ -58,7 +58,7 @@ export default function SettingsScreen() {
 
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.accent }]}>Legal</Text>
-          <SettingsLink icon="📄" title="Legal and Policies" description="Read GrabnBite's policy documents" onPress={() => router.push("/policies")} colors={colors} />
+          <SettingsLink title="Legal and Policies" description="Read GrabnBite's policy documents" onPress={() => router.push("/policies")} colors={colors} />
         </View>
 
         <View style={styles.section}>
@@ -72,8 +72,7 @@ export default function SettingsScreen() {
   );
 }
 
-function SettingsLink({ icon, title, description, onPress, colors }: {
-  icon: string;
+function SettingsLink({ title, description, onPress, colors }: {
   title: string;
   description: string;
   onPress: () => void;
