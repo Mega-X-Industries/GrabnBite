@@ -291,7 +291,7 @@ function ManagementShortcut({ title, description, icon, onPress, colors }: { tit
 function SummaryCard({ label, value, colors }: { label: string; value: number; colors: ThemeColors }) {
   return (
     <View style={[styles.summaryCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
-      <Text style={[styles.summaryValue, { color: colors.accent }]}>{value}</Text>
+      <Text style={[styles.summaryValue, { color: colors.text }]}>{value}</Text>
       <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>{label}</Text>
     </View>
   );
@@ -334,10 +334,13 @@ function OrderSection({
                 <Text style={[styles.orderDate, { color: colors.textSecondary }]}>
                   {formatDate(order.orderDate)}
                 </Text>
+                <Text style={[styles.orderMeta, { color: colors.textSecondary }]}>
+                  {order.items.reduce((count, item) => count + item.quantity, 0)} items
+                </Text>
               </View>
 
-              <View style={[styles.statusBadge, { backgroundColor: colors.accentSoft }]}>
-                <Text style={[styles.statusText, { color: colors.accent }]}>
+              <View style={[styles.statusBadge, { backgroundColor: getStatusColor(order.status) + "18" }]}>
+                <Text style={[styles.statusText, { color: getStatusColor(order.status) }]}>
                   {formatStatus(order.status)}
                 </Text>
               </View>
@@ -345,11 +348,13 @@ function OrderSection({
 
             <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-              <Text style={{ color: colors.textSecondary, fontSize: 12, fontWeight: "700" }}>PAYMENT</Text>
-              <Text style={{ color: colors.text, fontSize: 13, fontWeight: "800" }}>
-                {order.paymentMethod?.toUpperCase() === "CASH" ? "Cash on Delivery" : "Yoco"} · {order.paymentStatus?.toUpperCase() === "PAID" ? "Paid" : "Pay on delivery"}
-              </Text>
+            <View style={styles.paymentRow}>
+              <Text style={[styles.paymentLabel, { color: colors.textSecondary }]}>PAYMENT</Text>
+              <View style={[styles.paymentBadge, { backgroundColor: order.paymentStatus?.toUpperCase() === "PAID" ? "#E8F5E9" : colors.surface }]}>
+                <Text style={[styles.paymentText, { color: order.paymentStatus?.toUpperCase() === "PAID" ? GREEN : colors.text }]}>
+                  {formatPayment(order.paymentMethod, order.paymentStatus)}
+                </Text>
+              </View>
             </View>
 
             {order.items.map((item) => (
@@ -440,7 +445,32 @@ function formatStatus(status: string) {
 }
 
 function formatDate(date: string) {
-  return new Date(date).toLocaleString();
+  const parsedDate = new Date(date);
+  return Number.isNaN(parsedDate.getTime()) ? date : parsedDate.toLocaleString();
+}
+
+function getStatusColor(status: string) {
+  switch (status) {
+    case "PENDING": return "#C66A12";
+    case "ACCEPTED": return "#2563EB";
+    case "PREPARING": return "#6D4BC3";
+    case "READY_FOR_PICKUP": return "#21834A";
+    case "ASSIGNED":
+    case "PICKED_UP":
+    case "DELIVERING": return "#2563EB";
+    case "DELIVERED": return "#21834A";
+    case "CANCELLED": return "#B42318";
+    default: return "#475569";
+  }
+}
+
+function formatPayment(method?: string, status?: string) {
+  const paymentMethod = method?.toUpperCase();
+  const paymentStatus = status?.toUpperCase();
+  const methodLabel = paymentMethod === "CASH" ? "Cash" : paymentMethod === "YOCO" ? "Yoco" : method || "Payment";
+  if (paymentStatus === "PAID") return methodLabel + " · Paid";
+  if (paymentMethod === "CASH") return "Cash on delivery";
+  return methodLabel + " · Payment pending";
 }
 
 const styles = StyleSheet.create({
@@ -571,8 +601,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#E1E8EF",
     padding: Layout.cardPadding,
-    marginBottom: 12,
+    marginBottom: 14,
     elevation: 2,
+    shadowColor: "#000000",
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
   },
 
   orderHeader: {
@@ -592,6 +626,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 4,
   },
+  orderMeta: { fontSize: 11, marginTop: 3, fontWeight: "600" },
+  paymentRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
+  paymentLabel: { fontSize: 11, fontWeight: "800", letterSpacing: 0.5 },
+  paymentBadge: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 },
+  paymentText: { fontSize: 11, fontWeight: "800" },
 
   statusBadge: {
     backgroundColor: "#EEF2F5",
@@ -620,8 +659,8 @@ const styles = StyleSheet.create({
 
   quantity: {
     width: 30,
-    fontWeight: "700",
-    color: ORANGE,
+    fontWeight: "800",
+    color: "#475569",
   },
 
   itemName: {
