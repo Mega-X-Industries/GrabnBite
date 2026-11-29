@@ -6,6 +6,7 @@ import {
   Alert,
   Image,
   Pressable,
+  Platform,
   ScrollView,
   StyleSheet,
   Switch,
@@ -143,6 +144,31 @@ export default function RestaurantProfileEditScreen() {
     }
   }
 
+  async function handleDroppedImage(event: any) {
+    event.preventDefault();
+    const file = event.dataTransfer?.files?.[0];
+    if (!file || !token || !restaurant) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setImageUploadError("Please choose a JPEG, PNG or WebP image."); setImageUploadMessage(""); return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setImageUploadError("The image must be 5 MB or smaller."); setImageUploadMessage(""); return;
+    }
+    let uri = "";
+    try {
+      setImageUploadError(""); setImageUploadMessage(""); setUploadingImage(true);
+      uri = URL.createObjectURL(file);
+      const updated = await uploadRestaurantImage(restaurant.restaurantId, { uri, name: file.name, type: file.type }, token);
+      setRestaurant(updated); setImageUrl(updated.imageUrl ?? "");
+      setImageUploadMessage("Restaurant cover image uploaded successfully.");
+    } catch (uploadError) {
+      logAppError("Dropping restaurant cover image", uploadError);
+      setImageUploadError("We could not upload that image. Please try again.");
+    } finally {
+      if (uri) URL.revokeObjectURL(uri);
+      setUploadingImage(false);
+    }
+  }
   async function removeRestaurantImage() {
     if (!token || !restaurant || !imageUrl) return;
 
@@ -324,8 +350,9 @@ export default function RestaurantProfileEditScreen() {
             setLocationNeedsSelection(false);
           }}
         />
-        <View style={styles.imageSection}>
+        <View style={styles.imageSection} {...(Platform.OS === "web" ? ({ onDragOver: (event: any) => event.preventDefault(), onDrop: handleDroppedImage } as any) : {})}>
           <Text style={styles.label}>Restaurant cover image</Text>
+          {Platform.OS === "web" ? <Text style={styles.helper}>Drag and drop a JPEG, PNG or WebP image here, or browse below.</Text> : null}
           {imageUrl ? (
             <Image
               source={{ uri: imageUrl }}
