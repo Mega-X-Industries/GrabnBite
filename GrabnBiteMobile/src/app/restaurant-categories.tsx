@@ -185,7 +185,6 @@ const styles = StyleSheet.create({
   header: { backgroundColor: "#F8FAFC", paddingHorizontal: 22, paddingTop: 18, paddingBottom: 8 },
   back: { color: "#F97316", fontWeight: "700", marginBottom: 6 },
   heading: { color: "#071B2C", fontSize: 22, fontWeight: "800" },
-  subheading: { color: "#CBD5E1", marginTop: 6, lineHeight: 19 },
   content: { width: "100%", maxWidth: 760, alignSelf: "center", padding: 20, paddingTop: 12, paddingBottom: 50 },
   addButton: { backgroundColor: "#F97316", minHeight: 48, borderRadius: 10, justifyContent: "center", alignItems: "center", padding: 12, marginBottom: 16 },
   addButtonText: { color: "#FFFFFF", fontWeight: "800", fontSize: 14 },
