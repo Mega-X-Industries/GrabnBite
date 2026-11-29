@@ -11,6 +11,7 @@ import {
 } from "react-native";
 
 import { useAuth } from "../context/authContext";
+import { AppThemeColors, useThemePreference } from "../context/ThemeContext";
 import { useErrorFeedback } from "../context/ErrorFeedbackContext";
 import { getUserFacingError, logAppError } from "../services/errorHandler";
 import {
@@ -20,6 +21,8 @@ import {
 } from "../services/restaurantApplicationService";
 
 export default function RestaurantProfileScreen() {
+  const { theme } = useThemePreference();
+  const colors = AppThemeColors[theme];
   const { user, token, loading: authLoading, logout } = useAuth();
   const { showError } = useErrorFeedback();
   const [applications, setApplications] = useState<RestaurantApplicationSummary[]>([]);
@@ -118,7 +121,7 @@ export default function RestaurantProfileScreen() {
   if (!token || user?.role !== "Restaurant") return null;
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={
@@ -131,10 +134,10 @@ export default function RestaurantProfileScreen() {
           />
         }
       >
-        <View style={styles.header}>
+        <View style={[styles.header, { backgroundColor: colors.header }]}>
           <View style={styles.headerActions}>
             <Pressable onPress={() => router.replace("/restaurant-dashboard")}>
-              <Text style={styles.backText}>‹  Dashboard</Text>
+              <Text style={[styles.backText, { color: colors.accent }]}>‹  Dashboard</Text>
             </Pressable>
             <Pressable
               style={styles.logoutButton}
@@ -145,8 +148,8 @@ export default function RestaurantProfileScreen() {
               <Text style={styles.logoutButtonText}>Back to login</Text>
             </Pressable>
           </View>
-          <Text style={styles.title}>Restaurant partner applications</Text>
-          <Text style={styles.subtitle}>
+          <Text style={[styles.title, { color: colors.accent }]}>Restaurant partner applications</Text>
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
             Applications are saved against your account. You can have more than one restaurant application.
           </Text>
         </View>
@@ -180,7 +183,7 @@ export default function RestaurantProfileScreen() {
         </Pressable>
 
         {applications.length === 0 && !error ? (
-          <View style={styles.card}>
+          <View style={[styles.card, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
             <Text style={styles.cardTitle}>No application found</Text>
             <Text style={styles.body}>
               Your restaurant account does not currently have a partner application. If you registered as a restaurant partner recently, refresh this screen.
@@ -189,7 +192,7 @@ export default function RestaurantProfileScreen() {
         ) : null}
 
         {applications.map((application) => (
-          <View key={application.restaurantApplicationId} style={styles.card}>
+          <View key={application.restaurantApplicationId} style={[styles.card, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
             <Text style={styles.cardTitle}>
               {application.tradingName ||
                 application.registeredBusinessName ||
@@ -260,15 +263,15 @@ function formatStatus(status: string) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#FFFFFF" },
-  header: { backgroundColor: "#FFFFFF", paddingBottom: 18, marginBottom: 4 },
+  screen: { flex: 1 },
+  header: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 16, marginBottom: 4 },
   headerActions: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 6 },
   logoutButton: { minHeight: 38, paddingHorizontal: 14, borderRadius: 9, backgroundColor: "#F97316", alignItems: "center", justifyContent: "center" },
   logoutButtonText: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
-  backText: { color: "#C2410C", fontSize: 14, fontWeight: "700", paddingVertical: 10 },
-  title: { color: "#071B2C", fontSize: 25, fontWeight: "800" },
+  backText: { fontSize: 14, fontWeight: "700", paddingVertical: 10 },
+  title: { fontSize: 25, fontWeight: "800" },
   subtitle: { color: "#64748B", fontSize: 14, lineHeight: 20, marginTop: 7 },
-  content: { width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 20, paddingTop: 24, paddingBottom: 50 },
+  content: { width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 20, paddingTop: 0, paddingBottom: 50 },
   newApplicationButton: { minHeight: 48, borderRadius: 10, backgroundColor: "#F97316", alignItems: "center", justifyContent: "center", paddingHorizontal: 14, marginBottom: 16 },
   newApplicationButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
   disabled: { opacity: 0.6 },
