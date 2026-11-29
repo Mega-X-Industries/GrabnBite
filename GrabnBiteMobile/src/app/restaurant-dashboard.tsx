@@ -26,7 +26,6 @@ import { getUserFacingError, logAppError } from "../services/errorHandler";
 const NAVY = "#071B2C";
 const ORANGE = "#F28C28";
 const BACKGROUND = "#F7F8FA";
-const BLUE = "#1A4B6B";
 const GREEN = "#2E7D32";
 const logo = require("../../assets/images/inside-icon.png");
 
