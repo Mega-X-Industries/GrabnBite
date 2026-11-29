@@ -16,10 +16,7 @@ import { useAuth } from "../context/authContext";
 import { AppThemeColors, useThemePreference } from "../context/ThemeContext";
 import { Layout, Radius, Spacing, Typography } from "../constants/designSystem";
 import {
-  acceptRestaurantOrder,
   getRestaurantOrders,
-  prepareRestaurantOrder,
-  readyRestaurantOrder,
   RestaurantOrder,
 } from "../services/restaurantOrderService";
 import { getMyRestaurant } from "../services/restaurantService";
@@ -44,7 +41,6 @@ export default function RestaurantDashboardScreen() {
   const [restaurantName, setRestaurantName] = useState("");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [actionLoading, setActionLoading] = useState<number | null>(null);
 
   // EFFECTS / CALLBACK HOOKS
   useEffect(() => {
@@ -115,33 +111,6 @@ export default function RestaurantDashboardScreen() {
     await loadOrders();
   };
 
-  const handleAction = async (order: RestaurantOrder) => {
-    if (!token) return;
-
-    try {
-      setActionLoading(order.orderId);
-
-      if (order.status === "PENDING") {
-        await acceptRestaurantOrder(order.orderId, token);
-      } else if (order.status === "ACCEPTED") {
-        await prepareRestaurantOrder(order.orderId, token);
-      } else if (order.status === "PREPARING") {
-        await readyRestaurantOrder(order.orderId, token);
-      }
-
-      await loadOrders();
-    } catch (err: any) {
-      logAppError("Updating restaurant order status", err);
-      showError(getUserFacingError(err, {
-        title: "We could not confirm the order update",
-        message: "The status change may already have reached the server. Refresh your orders to check the current status before trying another action.",
-        actionLabel: "Refresh orders",
-      }), () => { setRefreshing(true); loadOrdersRetryRef.current(); });
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
   const pendingOrders = sortOrdersNewestFirst(orders.filter((order) => order.status === "PENDING"));
 
   const acceptedOrders = sortOrdersNewestFirst(orders.filter((order) => order.status === "ACCEPTED"));
@@ -187,9 +156,6 @@ export default function RestaurantDashboardScreen() {
           </View>
         </View>
         <View style={styles.headerActions}>
-          <Pressable style={styles.headerTextButton} onPress={() => router.push("/account-settings" as any)}>
-            <Text style={{ color: colors.headerText, fontWeight: "700" }}>My Account</Text>
-          </Pressable>
           <Pressable style={[styles.headerIcon, { backgroundColor: colors.surface, borderColor: colors.border }]} accessibilityRole="button" accessibilityLabel="Open settings" onPress={() => router.push("/settings" as any)}>
             <Text style={[styles.headerIconText, { color: colors.text }]}>⚙</Text>
           </Pressable>
@@ -203,18 +169,8 @@ export default function RestaurantDashboardScreen() {
         }
       >
         <View style={styles.welcomeBlock}>
-          <Text style={[styles.welcomeTitle, { color: colors.text }]}>Overview</Text>
-          <Text style={[styles.welcomeSubtitle, { color: colors.textSecondary }]}>Your restaurant at a glance. Choose a section to manage your business.</Text>
-        </View>
-        <View style={styles.managementGrid}>
-          <ManagementShortcut title="Manage menu" description="Meals, prices and availability" icon="🍽" onPress={() => router.push("/restaurant-menu" as any)} colors={colors} />
-          <ManagementShortcut title="Applications" description="View partner applications" icon="📄" onPress={() => router.push("/restaurant-profile" as any)} colors={colors} />
-          <ManagementShortcut title="My account" description="Your account details" icon="👤" onPress={() => router.push("/account-settings" as any)} colors={colors} />
-          <ManagementShortcut title="Settings" description="App preferences and settings" icon="⚙" onPress={() => router.push("/settings" as any)} colors={colors} />
-        </View>
-        <View style={styles.sectionIntro}>
           <Text style={[styles.welcomeTitle, { color: colors.text }]}>Order overview</Text>
-          <Text style={[styles.welcomeSubtitle, { color: colors.textSecondary }]}>Track and process customer orders.</Text>
+          <Text style={[styles.welcomeSubtitle, { color: colors.textSecondary }]}>A read-only view of your current orders.</Text>
         </View>
         <View style={styles.summaryRow}>
           <SummaryCard label="New Orders" value={pendingOrders.length} colors={colors} />
@@ -227,40 +183,24 @@ export default function RestaurantDashboardScreen() {
           title="New Orders"
           colors={colors}
           orders={pendingOrders}
-          actionLabel="Accept Order"
-          actionColor={ORANGE}
-          actionLoading={actionLoading}
-          onAction={handleAction}
         />
 
         <OrderSection
           title="Accepted"
           colors={colors}
           orders={acceptedOrders}
-          actionLabel="Start Preparing"
-          actionColor={BLUE}
-          actionLoading={actionLoading}
-          onAction={handleAction}
         />
 
         <OrderSection
           title="Preparing"
           colors={colors}
           orders={preparingOrders}
-          actionLabel="Mark Ready"
-          actionColor={GREEN}
-          actionLoading={actionLoading}
-          onAction={handleAction}
         />
 
         <OrderSection
           title="Ready for Pickup"
           colors={colors}
           orders={readyOrders}
-          actionLabel=""
-          actionColor={GREEN}
-          actionLoading={actionLoading}
-          onAction={handleAction}
         />
 
         {orders.length === 0 ? (
@@ -281,11 +221,6 @@ export default function RestaurantDashboardScreen() {
 
 type ThemeColors = (typeof AppThemeColors)[keyof typeof AppThemeColors];
 
-function ManagementShortcut({ title, description, icon, onPress, colors }: { title: string; description: string; icon: string; onPress: () => void; colors: ThemeColors }) {
-  return <Pressable onPress={onPress} style={({ pressed }) => [styles.managementCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }, pressed && { opacity: 0.75 }]} accessibilityRole="button"><View style={[styles.managementIcon, { backgroundColor: colors.surface }]}><Text style={styles.managementIconText}>{icon}</Text></View><View style={styles.managementCopy}><Text style={[styles.managementTitle, { color: colors.text }]}>{title}</Text><Text style={[styles.managementDescription, { color: colors.textSecondary }]}>{description}</Text></View><Text style={[styles.managementArrow, { color: colors.textSecondary }]}>›</Text></Pressable>;
-}
-
-
 function SummaryCard({ label, value, colors }: { label: string; value: number; colors: ThemeColors }) {
   return (
     <View style={[styles.summaryCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
@@ -298,18 +233,10 @@ function SummaryCard({ label, value, colors }: { label: string; value: number; c
 function OrderSection({
   title,
   orders,
-  actionLabel,
-  actionColor,
-  actionLoading,
-  onAction,
   colors,
 }: {
   title: string;
   orders: RestaurantOrder[];
-  actionLabel: string;
-  actionColor: string;
-  actionLoading: number | null;
-  onAction: (order: RestaurantOrder) => void;
   colors: ThemeColors;
 }) {
   return (
@@ -377,30 +304,11 @@ function OrderSection({
               </Text>
             </View>
 
-            {actionLabel ? (
-              <Pressable
-                style={[
-                  styles.actionButton,
-                  {
-                    backgroundColor: actionColor,
-                  },
-                ]}
-                disabled={actionLoading === order.orderId}
-                onPress={() => onAction(order)}
-              >
-                {actionLoading === order.orderId ? (
-                  <ActivityIndicator color="#FFFFFF" />
-                ) : (
-                  <Text style={styles.actionButtonText}>{actionLabel}</Text>
-                )}
-              </Pressable>
-            ) : (
+            {order.status === "READY_FOR_PICKUP" ? (
               <View style={styles.readyMessage}>
-                <Text style={styles.readyMessageText}>
-                  Waiting for driver pickup
-                </Text>
+                <Text style={styles.readyMessageText}>Waiting for driver pickup</Text>
               </View>
-            )}
+            ) : null}
           </View>
         ))
       )}
@@ -500,12 +408,9 @@ const styles = StyleSheet.create({
   brandCopy: { flex: 1, minWidth: 0 },
   brandName: { fontSize: 18, fontWeight: "800", letterSpacing: 0.2, marginBottom: 3 },
   headerActions: { flexDirection: "row", alignItems: "center", gap: 12 },
-  headerTextButton: { paddingVertical: 10, paddingHorizontal: 4 },
   welcomeBlock: { marginBottom: Spacing.md },
   welcomeTitle: { fontSize: 22, fontWeight: "800" },
   welcomeSubtitle: { fontSize: 13, lineHeight: 19, marginTop: 4 },
-  sectionIntro: { marginBottom: Spacing.md },
-  managementGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginBottom: Spacing.xl },
 
   headerTitle: {
     color: "#FFFFFF",
@@ -528,13 +433,6 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.xl,
   },
 
-  managementCard: { width: "48%", flexGrow: 1, minWidth: 230, minHeight: 96, borderRadius: 14, borderWidth: 1, padding: 14, flexDirection: "row", alignItems: "center" },
-  managementIcon: { width: 42, height: 42, borderRadius: 11, alignItems: "center", justifyContent: "center", marginRight: 11 },
-  managementIconText: { fontSize: 20 },
-  managementCopy: { flex: 1, minWidth: 0 },
-  managementTitle: { fontSize: 14, fontWeight: "800" },
-  managementDescription: { fontSize: 11, lineHeight: 15, marginTop: 4 },
-  managementArrow: { fontSize: 24, marginLeft: 6 },
   summaryRow: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -698,20 +596,6 @@ const styles = StyleSheet.create({
   totalAmount: {
     color: NAVY,
     fontSize: 17,
-    fontWeight: "800",
-  },
-
-  actionButton: {
-    marginTop: 16,
-    borderRadius: 11,
-    paddingVertical: 13,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  actionButtonText: {
-    color: "#FFFFFF",
-    fontSize: 14,
     fontWeight: "800",
   },
 
