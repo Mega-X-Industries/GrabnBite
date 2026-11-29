@@ -94,7 +94,7 @@ function SettingsOption({ icon, title, description, onPress, colors }: {
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(3, 12, 20, 0.48)", justifyContent: "flex-end" },
-  sheet: { height: "66%", minHeight: 390, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingHorizontal: 18, overflow: "hidden" },
+  sheet: { height: "58%", minHeight: 390, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingHorizontal: 18, overflow: "hidden" },
   handle: { alignSelf: "center", width: 42, height: 5, borderRadius: 3, backgroundColor: "#AAB4BE", marginBottom: 14 },
   header: { flexDirection: "row", alignItems: "center", paddingBottom: 14 },
   headerCopy: { flex: 1 },
