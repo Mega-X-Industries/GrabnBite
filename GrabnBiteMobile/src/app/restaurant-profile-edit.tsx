@@ -24,6 +24,7 @@ import {
   uploadRestaurantImage,
 } from "../services/restaurantService";
 import { Restaurant } from "../types/restaurant";
+import AddressAutocomplete from "../components/AddressAutocomplete";
 
 export default function RestaurantProfileEditScreen() {
   const { user, token, loading: authLoading } = useAuth();
@@ -37,6 +38,7 @@ export default function RestaurantProfileEditScreen() {
   const [imageUrl, setImageUrl] = useState("");
   const [latitude, setLatitude] = useState("");
   const [longitude, setLongitude] = useState("");
+  const [locationNeedsSelection, setLocationNeedsSelection] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -55,6 +57,7 @@ export default function RestaurantProfileEditScreen() {
       setPhoneNumber(data.phoneNumber ?? "");
       setEmail(data.email ?? "");
       setAddress(data.address ?? "");
+      setLocationNeedsSelection(!data.latitude || !data.longitude || Number(data.latitude) === 0 || Number(data.longitude) === 0);
       setImageUrl(data.imageUrl ?? "");
       setLatitude(
         data.latitude === null || data.latitude === undefined
@@ -192,6 +195,11 @@ export default function RestaurantProfileEditScreen() {
       return;
     }
 
+    if (locationNeedsSelection) {
+      Alert.alert("Confirm restaurant location", "Please choose a matching address suggestion so the address and map location stay accurate.");
+      return;
+    }
+
     const latitudeValue = latitude.trim() ? Number(latitude) : 0;
     const longitudeValue = longitude.trim() ? Number(longitude) : 0;
 
@@ -306,11 +314,15 @@ export default function RestaurantProfileEditScreen() {
           onChangeText={setEmail}
           keyboardType="email-address"
         />
-        <Field
-          label="Address *"
-          value={address}
-          onChangeText={setAddress}
-          multiline
+        <AddressAutocomplete
+          address={address}
+          onAddressChange={(value) => { setAddress(value); setLocationNeedsSelection(true); }}
+          onSelect={({ address: selectedAddress, latitude: selectedLatitude, longitude: selectedLongitude }) => {
+            setAddress(selectedAddress);
+            setLatitude(String(selectedLatitude));
+            setLongitude(String(selectedLongitude));
+            setLocationNeedsSelection(false);
+          }}
         />
         <View style={styles.imageSection}>
           <Text style={styles.label}>Restaurant cover image</Text>
@@ -361,18 +373,9 @@ export default function RestaurantProfileEditScreen() {
             Displayed to customers as your restaurant cover image. JPEG, PNG or WebP; maximum file size: 5 MB.
           </Text>
         </View>
-        <Field
-          label="Latitude"
-          value={latitude}
-          onChangeText={setLatitude}
-          keyboardType="numeric"
-        />
-        <Field
-          label="Longitude"
-          value={longitude}
-          onChangeText={setLongitude}
-          keyboardType="numeric"
-        />
+        <Text style={styles.helper}>
+          Select a suggested address whenever you change the restaurant location. Coordinates are saved automatically.
+        </Text>
         <View style={styles.openRow}>
           <View style={{ flex: 1 }}>
             <Text style={styles.label}>Accepting orders (open)</Text>
