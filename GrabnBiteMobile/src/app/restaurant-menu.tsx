@@ -398,14 +398,14 @@ export default function RestaurantMenuScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Header */}
-        <View style={styles.header}>
-          <Pressable style={styles.backButton} onPress={() => router.back()}>
-            <Text style={styles.backText}>←</Text>
+        <View style={[styles.header, { backgroundColor: colors.header }]}>
+          <Pressable style={[styles.backButton, { backgroundColor: colors.accentSoft }]} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Go back">
+            <Text style={[styles.backText, { color: colors.accent }]}>‹</Text>
           </Pressable>
 
           <View style={styles.headerText}>
-            <Text style={styles.title}>Manage Menu</Text>
-            <Text style={styles.restaurantName}>{restaurantName}</Text>
+            <Text style={[styles.title, { color: colors.accent }]}>Manage Menu</Text>
+            <Text style={[styles.restaurantName, { color: colors.textSecondary }]}>{restaurantName}</Text>
           </View>
         </View>
 
@@ -667,9 +667,10 @@ const styles = StyleSheet.create({
   },
 
   content: {
-    padding: 20,
+    paddingHorizontal: 20,
+    paddingTop: 0,
     paddingBottom: 50,
-    maxWidth: 1000,
+    maxWidth: 760,
     width: "100%",
     alignSelf: "center",
   },
@@ -686,36 +687,17 @@ const styles = StyleSheet.create({
     color: "#555",
   },
 
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 24,
-  },
+  header: { flexDirection: "row", alignItems: "center", marginBottom: 20, paddingTop: 4, paddingBottom: 8 },
 
-  backButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "#071B2C",
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 14,
-  },
+  backButton: { width: 42, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center", marginRight: 12 },
 
-  backText: {
-    color: "#fff",
-    fontSize: 25,
-  },
+  backText: { fontSize: 34, lineHeight: 38, marginTop: -4, fontWeight: "600" },
 
   headerText: {
     flex: 1,
   },
 
-  title: {
-    fontSize: 28,
-    fontWeight: "800",
-    color: "#071B2C",
-  },
+  title: { fontSize: 25, fontWeight: "800" },
 
   restaurantName: {
     marginTop: 3,
