@@ -257,14 +257,13 @@ function formatStatus(status: string) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#FFFFFF" },
+  screen: { flex: 1, backgroundColor: "#F8FAFC" },
   header: { backgroundColor: "#F8FAFC", paddingTop: 18, paddingBottom: 8, marginBottom: 12 },
   headerActions: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 6 },
   logoutButton: { minHeight: 38, paddingHorizontal: 14, borderRadius: 9, backgroundColor: "#F97316", alignItems: "center", justifyContent: "center" },
   logoutButtonText: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
   backText: { color: "#F97316", fontSize: 14, fontWeight: "700", paddingVertical: 6 },
   title: { color: "#071B2C", fontSize: 22, fontWeight: "800" },
-  subtitle: { color: "#64748B", fontSize: 14, lineHeight: 20, marginTop: 7 },
   content: { width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 20, paddingTop: 18, paddingBottom: 50 },
   newApplicationButton: { minHeight: 48, borderRadius: 10, backgroundColor: "#F97316", alignItems: "center", justifyContent: "center", paddingHorizontal: 14, marginBottom: 16 },
   newApplicationButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
