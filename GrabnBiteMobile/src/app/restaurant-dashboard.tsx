@@ -142,15 +142,13 @@ export default function RestaurantDashboardScreen() {
     }
   };
 
-  const pendingOrders = orders.filter((order) => order.status === "PENDING");
+  const pendingOrders = sortOrdersNewestFirst(orders.filter((order) => order.status === "PENDING"));
 
-  const acceptedOrders = orders.filter((order) => order.status === "ACCEPTED");
+  const acceptedOrders = sortOrdersNewestFirst(orders.filter((order) => order.status === "ACCEPTED"));
 
-  const preparingOrders = orders.filter(
-    (order) => order.status === "PREPARING",
-  );
+  const preparingOrders = sortOrdersNewestFirst(orders.filter((order) => order.status === "PREPARING"));
 
-  const readyOrders = orders.filter((order) => order.status === "READY_FOR_PICKUP");
+  const readyOrders = sortOrdersNewestFirst(orders.filter((order) => order.status === "READY_FOR_PICKUP"));
 
   if (authLoading || loading) {
     return (
@@ -442,6 +440,14 @@ function formatStatus(status: string) {
     default:
       return status;
   }
+}
+
+function sortOrdersNewestFirst(orderList: RestaurantOrder[]) {
+  return [...orderList].sort((first, second) => {
+    const firstDate = new Date(first.orderDate).getTime();
+    const secondDate = new Date(second.orderDate).getTime();
+    return (Number.isNaN(secondDate) ? 0 : secondDate) - (Number.isNaN(firstDate) ? 0 : firstDate);
+  });
 }
 
 function formatDate(date: string) {
