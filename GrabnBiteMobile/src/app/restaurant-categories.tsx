@@ -137,7 +137,6 @@ export default function RestaurantCategoriesScreen() {
       <View style={styles.header}>
         <Pressable onPress={() => router.back()}><Text style={styles.back}>‹  Back</Text></Pressable>
         <Text style={styles.heading}>Menu categories</Text>
-        <Text style={styles.subheading}>Organise the sections customers see on your menu.</Text>
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -183,11 +182,11 @@ export default function RestaurantCategoriesScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "#F8FAFC" },
-  header: { backgroundColor: "#071B2C", paddingHorizontal: 22, paddingTop: 54, paddingBottom: 24 },
-  back: { color: "#FDBA74", fontWeight: "700", marginBottom: 16 },
-  heading: { color: "#FFFFFF", fontSize: 25, fontWeight: "800" },
+  header: { backgroundColor: "#F8FAFC", paddingHorizontal: 22, paddingTop: 18, paddingBottom: 8 },
+  back: { color: "#F97316", fontWeight: "700", marginBottom: 6 },
+  heading: { color: "#071B2C", fontSize: 22, fontWeight: "800" },
   subheading: { color: "#CBD5E1", marginTop: 6, lineHeight: 19 },
-  content: { width: "100%", maxWidth: 800, alignSelf: "center", padding: 20, paddingBottom: 50 },
+  content: { width: "100%", maxWidth: 760, alignSelf: "center", padding: 20, paddingTop: 12, paddingBottom: 50 },
   addButton: { backgroundColor: "#F97316", minHeight: 48, borderRadius: 10, justifyContent: "center", alignItems: "center", padding: 12, marginBottom: 16 },
   addButtonText: { color: "#FFFFFF", fontWeight: "800", fontSize: 14 },
   form: { backgroundColor: "#FFFFFF", borderRadius: 14, padding: 18, marginBottom: 18, borderWidth: 1, borderColor: "#E2E8F0" },
