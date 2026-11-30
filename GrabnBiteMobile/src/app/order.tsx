@@ -347,6 +347,21 @@ export default function OrderScreen() {
           </View>
         </View>
 
+        {!paymentNotCompleted &&
+        ["ASSIGNED", "PICKED_UP", "DELIVERING"].includes(status) ? (
+          <Pressable
+            style={styles.homeButtonLarge}
+            onPress={() =>
+              router.push({
+                pathname: "/driver-tracking" as any,
+                params: { orderId: String(order.orderId) },
+              })
+            }
+          >
+            <Text style={styles.homeButtonText}>Track Driver</Text>
+          </Pressable>
+        ) : null}
+
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Delivery</Text>
 
