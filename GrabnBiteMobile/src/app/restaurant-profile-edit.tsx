@@ -48,6 +48,7 @@ export default function RestaurantProfileEditScreen() {
   const [imageUploadMessage, setImageUploadMessage] = useState("");
   const [imageUploadError, setImageUploadError] = useState("");
   const [saveError, setSaveError] = useState("");
+  const [saveSuccess, setSaveSuccess] = useState("");
 
   const loadProfile = useCallback(async () => {
     if (!token) return;
@@ -222,6 +223,7 @@ export default function RestaurantProfileEditScreen() {
 
   async function saveProfile() {
     setSaveError("");
+    setSaveSuccess("");
     if (!token || !restaurant) {
       setSaveError("Your restaurant profile is not ready to save. Please reload the page and try again.");
       return;
@@ -280,11 +282,7 @@ export default function RestaurantProfileEditScreen() {
         token,
       );
       setRestaurant(updated);
-      Alert.alert(
-        "Profile updated",
-        "Your restaurant details have been saved.",
-        [{ text: "OK", onPress: () => router.replace("/restaurant-dashboard") }],
-      );
+      setSaveSuccess("Your restaurant profile has been updated successfully.");
     } catch (err) {
       logAppError("Saving restaurant profile", err);
       showError(getUserFacingError(err, {
@@ -423,6 +421,7 @@ export default function RestaurantProfileEditScreen() {
           <Text style={styles.saveHint}>Please wait for the cover image upload to finish before saving your profile.</Text>
         ) : null}
         {saveError ? <Text style={styles.saveError}>{saveError}</Text> : null}
+        {saveSuccess ? <Text style={styles.saveSuccess}>{saveSuccess}</Text> : null}
         <Pressable
           style={[styles.button, (saving || uploadingImage) && styles.disabled]}
           onPress={saveProfile}
@@ -538,6 +537,7 @@ const styles = StyleSheet.create({
   imageSuccess: { color: "#166534", fontSize: 13, marginTop: 8 },
   imageError: { color: "#B91C1C", fontSize: 13, lineHeight: 18, marginTop: 8 },
   saveError: { color: "#B91C1C", backgroundColor: "#FEF2F2", borderWidth: 1, borderColor: "#FECACA", borderRadius: 9, padding: 12, fontSize: 13, lineHeight: 19, marginTop: 8 },
+  saveSuccess: { color: "#166534", backgroundColor: "#F0FDF4", borderWidth: 1, borderColor: "#BBF7D0", borderRadius: 9, padding: 12, fontSize: 13, lineHeight: 19, marginTop: 8 },
   saveHint: { color: "#92400E", backgroundColor: "#FFFBEB", borderRadius: 9, padding: 10, fontSize: 13, lineHeight: 18, marginTop: 8 },
   openRow: {
     backgroundColor: "#FFFFFF",
