@@ -38,20 +38,40 @@ const REQUIRED_DOCUMENT_LABELS: Record<string, string> = {
 
 function getApprovalBlocker(error: unknown): { title: string; message: string; requestText?: string } | null {
   const candidate = error as { data?: unknown; message?: string } | null;
-  const data = candidate?.data as { message?: unknown; unapprovedDocuments?: unknown } | null;
+  const data = candidate?.data as {
+    message?: unknown;
+    missingDocuments?: unknown;
+    documentsNotApproved?: unknown;
+    unapprovedDocuments?: unknown;
+  } | null;
   const serverMessage = typeof data?.message === "string"
     ? data.message
     : typeof candidate?.message === "string"
       ? candidate.message.replace(/\s*\(HTTP \d+\)$/, "")
       : "";
 
-  if (Array.isArray(data?.unapprovedDocuments) && data.unapprovedDocuments.length > 0) {
-    const missing = data.unapprovedDocuments.filter((item): item is string => typeof item === "string").map((item) => REQUIRED_DOCUMENT_LABELS[item] ?? item);
-    const list = missing.map((item) => `• ${item}`).join("\n");
+  const missingDocuments = Array.isArray(data?.missingDocuments)
+    ? data.missingDocuments.filter((item): item is string => typeof item === "string")
+    : [];
+  const documentsNotApproved = Array.isArray(data?.documentsNotApproved)
+    ? data.documentsNotApproved.filter((item): item is string => typeof item === "string")
+    : Array.isArray(data?.unapprovedDocuments)
+      ? data.unapprovedDocuments.filter((item): item is string => typeof item === "string")
+      : [];
+
+  if (missingDocuments.length > 0 || documentsNotApproved.length > 0) {
+    const missingLabels = missingDocuments.map((item) => REQUIRED_DOCUMENT_LABELS[item] ?? item);
+    const reviewLabels = documentsNotApproved.map((item) => REQUIRED_DOCUMENT_LABELS[item] ?? item);
+    const sections = [
+      missingLabels.length > 0 ? `Missing documents:\\n${missingLabels.map((item) => `• ${item}`).join("\\n")}` : "",
+      reviewLabels.length > 0 ? `Uploaded but not approved:\\n${reviewLabels.map((item) => `• ${item}`).join("\\n")}` : "",
+    ].filter(Boolean).join("\\n\\n");
     return {
-      title: "More documents are needed",
-      message: `The restaurant application cannot be approved yet. These required documents are missing or have not been approved:\n\n${list}\n\nRequest the outstanding documents from the restaurant, or review the uploaded versions and approve them if they are correct.`,
-      requestText: `Please upload or replace the following required documents so your restaurant application can be reviewed: ${missing.join(", ")}.`,
+      title: "Application requirements not complete",
+      message: `The restaurant cannot be approved yet.\\n\\n${sections}\\n\\nApprove an uploaded document if it is valid. If a document is missing or rejected, request a new copy from the restaurant.`,
+      requestText: missingLabels.length > 0
+        ? `Please upload the following missing documents so your restaurant application can be reviewed: ${missingLabels.join(", ")}.`
+        : undefined,
     };
   }
 
