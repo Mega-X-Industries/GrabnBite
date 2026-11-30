@@ -476,6 +476,9 @@ namespace GrabnBite.Controllers
 
             delivery.Status = "DELIVERED";
             delivery.DeliveredAt = DateTime.UtcNow;
+            // Stop retaining the live driver position after delivery is complete.
+            delivery.DriverLatitude = null;
+            delivery.DriverLongitude = null;
             delivery.Order.Status = "DELIVERED";
             delivery.Order.StatusHistory.Add(new OrderStatusHistory
             {
@@ -632,11 +635,11 @@ namespace GrabnBite.Controllers
                 deliveryId = delivery.DeliveryId,
                 orderId = delivery.OrderId,
                 status = delivery.Status,
-                driverLocationAvailable =
+                driverLocationAvailable = isActive &&
                     delivery.DriverLatitude.HasValue &&
                     delivery.DriverLongitude.HasValue,
-                driverLatitude = delivery.DriverLatitude,
-                driverLongitude = delivery.DriverLongitude,
+                driverLatitude = isActive ? delivery.DriverLatitude : null,
+                driverLongitude = isActive ? delivery.DriverLongitude : null,
                 restaurant = new
                 {
                     name = delivery.Order.Restaurant.Name,
