@@ -317,7 +317,7 @@ export default function AddressesScreen() {
                   {address.city}, {address.province}
                 </Text>
 
-                <Text style={[styles.addressText, { color: colors.textSecondary }]}>{address.postalCode}</Text>
+                {address.postalCode ? <Text style={[styles.addressText, { color: colors.textSecondary }]}>{address.postalCode}</Text> : null}
 
                 <View style={styles.actions}>
                   {!address.isDefault && (
@@ -372,6 +372,9 @@ export default function AddressesScreen() {
                 label="Delivery address *"
                 onAddressChange={(value) => {
                   setStreetAddress(value);
+                  setCity("");
+                  setProvince("");
+                  setPostalCode("");
                   setLocationNeedsSelection(true);
                   setLatitude(null);
                   setLongitude(null);
@@ -381,7 +384,7 @@ export default function AddressesScreen() {
                   setStreetAddress(selectedAddress);
                   setCity(selectedCity);
                   setProvince(selectedProvince);
-                  if (selectedPostalCode) setPostalCode(selectedPostalCode);
+                  setPostalCode(selectedPostalCode ?? "");
                   setLatitude(selectedLatitude);
                   setLongitude(selectedLongitude);
                   setLocationNeedsSelection(false);
