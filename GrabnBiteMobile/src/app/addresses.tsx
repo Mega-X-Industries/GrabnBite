@@ -14,6 +14,7 @@ import {
 } from "react-native";
 
 import CustomerBottomNav from "../components/CustomerBottomNav";
+import AddressAutocomplete from "../components/AddressAutocomplete";
 import { useAuth } from "../context/authContext";
 import { useErrorFeedback } from "../context/ErrorFeedbackContext";
 import { getUserFacingError, logAppError } from "../services/errorHandler";
@@ -43,6 +44,10 @@ export default function AddressesScreen() {
   const [city, setCity] = useState("");
   const [province, setProvince] = useState("");
   const [postalCode, setPostalCode] = useState("");
+  const [latitude, setLatitude] = useState<number | null>(null);
+  const [longitude, setLongitude] = useState<number | null>(null);
+  const [locationNeedsSelection, setLocationNeedsSelection] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
 
   const loadAddresses = useCallback(async () => {
@@ -108,19 +113,26 @@ export default function AddressesScreen() {
     setCity("");
     setProvince("");
     setPostalCode("");
+    setLatitude(null);
+    setLongitude(null);
+    setLocationNeedsSelection(false);
+    setSaveError("");
   };
 
   const handleCreateAddress = async () => {
+    setSaveError("");
     if (
       !streetAddress.trim() ||
       !city.trim() ||
       !province.trim() ||
       !postalCode.trim()
     ) {
-      Alert.alert(
-        "Missing information",
-        "Please complete the required address fields.",
-      );
+      setSaveError("Please complete the required address fields. Select a suggested location and enter a postal code if one was not provided.");
+      return;
+    }
+
+    if (locationNeedsSelection || latitude === null || longitude === null) {
+      setSaveError("Please select a matching OpenStreetMap address suggestion before saving. This confirms the delivery location.");
       return;
     }
 
@@ -138,8 +150,8 @@ export default function AddressesScreen() {
         city: city.trim(),
         province: province.trim(),
         postalCode: postalCode.trim(),
-        latitude: 0,
-        longitude: 0,
+        latitude: latitude!,
+        longitude: longitude!,
         isDefault: addresses.length === 0,
       }, token);
 
@@ -369,15 +381,27 @@ export default function AddressesScreen() {
                 onChangeText={setLabel}
               />
 
-              {/* Street */}
-              <Text style={[styles.label, { color: colors.text }]}>Street Address *</Text>
-
-              <TextInput
-                style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
-                placeholder="e.g. 12 Main Street"
-                placeholderTextColor="#94A3B8"
-                value={streetAddress}
-                onChangeText={setStreetAddress}
+              {/* Delivery address search */}
+              <AddressAutocomplete
+                address={streetAddress}
+                label="Delivery address *"
+                onAddressChange={(value) => {
+                  setStreetAddress(value);
+                  setLocationNeedsSelection(true);
+                  setLatitude(null);
+                  setLongitude(null);
+                  setSaveError("");
+                }}
+                onSelect={({ address: selectedAddress, city: selectedCity, province: selectedProvince, postalCode: selectedPostalCode, latitude: selectedLatitude, longitude: selectedLongitude }) => {
+                  setStreetAddress(selectedAddress);
+                  setCity(selectedCity);
+                  setProvince(selectedProvince);
+                  if (selectedPostalCode) setPostalCode(selectedPostalCode);
+                  setLatitude(selectedLatitude);
+                  setLongitude(selectedLongitude);
+                  setLocationNeedsSelection(false);
+                  setSaveError("");
+                }}
               />
 
               {/* City */}
@@ -413,6 +437,7 @@ export default function AddressesScreen() {
                 onChangeText={setPostalCode}
                 keyboardType="number-pad"
               />
+              {saveError ? <Text style={styles.formError}>{saveError}</Text> : null}
               <Pressable
                 style={[styles.saveButton, { backgroundColor: colors.accent }, saving && styles.buttonDisabled]}
                 onPress={() => {
@@ -641,6 +666,8 @@ const styles = StyleSheet.create({
     color: "#172033",
     backgroundColor: "#F8FAFC",
   },
+
+  formError: { color: "#B91C1C", backgroundColor: "#FEF2F2", borderWidth: 1, borderColor: "#FECACA", borderRadius: 9, padding: 11, fontSize: 12, lineHeight: 18, marginTop: 12 },
 
   saveButton: {
     height: 50,
