@@ -63,12 +63,12 @@ function getApprovalBlocker(error: unknown): { title: string; message: string; r
     const missingLabels = missingDocuments.map((item) => REQUIRED_DOCUMENT_LABELS[item] ?? item);
     const reviewLabels = documentsNotApproved.map((item) => REQUIRED_DOCUMENT_LABELS[item] ?? item);
     const sections = [
-      missingLabels.length > 0 ? `Missing documents:\\n${missingLabels.map((item) => `• ${item}`).join("\\n")}` : "",
-      reviewLabels.length > 0 ? `Uploaded but not approved:\\n${reviewLabels.map((item) => `• ${item}`).join("\\n")}` : "",
-    ].filter(Boolean).join("\\n\\n");
+      missingLabels.length > 0 ? `Missing documents:\n${missingLabels.map((item) => `• ${item}`).join("\n")}` : "",
+      reviewLabels.length > 0 ? `Uploaded but not approved:\n${reviewLabels.map((item) => `• ${item}`).join("\n")}` : "",
+    ].filter(Boolean).join("\n\n");
     return {
       title: "Application requirements not complete",
-      message: `The restaurant cannot be approved yet.\\n\\n${sections}\\n\\nApprove an uploaded document if it is valid. If a document is missing or rejected, request a new copy from the restaurant.`,
+      message: `The restaurant cannot be approved yet.\n\n${sections}\n\nApprove an uploaded document if it is valid. If a document is missing or rejected, request a new copy from the restaurant.`,
       requestText: missingLabels.length > 0
         ? `Please upload the following missing documents so your restaurant application can be reviewed: ${missingLabels.join(", ")}.`
         : undefined,
