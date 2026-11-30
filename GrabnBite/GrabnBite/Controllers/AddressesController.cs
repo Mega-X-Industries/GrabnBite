@@ -145,9 +145,6 @@ namespace GrabnBite.Controllers
             if (string.IsNullOrWhiteSpace(dto.Province))
                 return BadRequest("Province is required.");
 
-            if (string.IsNullOrWhiteSpace(dto.PostalCode))
-                return BadRequest("Postal code is required.");
-
             var hasExistingAddress = await dbContext.Addresses
                 .AnyAsync(a => a.UserId == userId.Value);
 
@@ -157,7 +154,7 @@ namespace GrabnBite.Controllers
                 StreetAddress = dto.StreetAddress.Trim(),
                 City = dto.City.Trim(),
                 Province = dto.Province.Trim(),
-                PostalCode = dto.PostalCode.Trim(),
+                PostalCode = dto.PostalCode?.Trim() ?? string.Empty,
                 Latitude = dto.Latitude,
                 Longitude = dto.Longitude,
                 UserId = userId.Value,
