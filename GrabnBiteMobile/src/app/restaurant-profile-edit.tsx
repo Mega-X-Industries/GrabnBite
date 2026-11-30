@@ -47,6 +47,7 @@ export default function RestaurantProfileEditScreen() {
   const [error, setError] = useState("");
   const [imageUploadMessage, setImageUploadMessage] = useState("");
   const [imageUploadError, setImageUploadError] = useState("");
+  const [saveError, setSaveError] = useState("");
 
   const loadProfile = useCallback(async () => {
     if (!token) return;
@@ -220,7 +221,11 @@ export default function RestaurantProfileEditScreen() {
   }
 
   async function saveProfile() {
-    if (!token || !restaurant) return;
+    setSaveError("");
+    if (!token || !restaurant) {
+      setSaveError("Your restaurant profile is not ready to save. Please reload the page and try again.");
+      return;
+    }
 
     if (
       !name.trim() ||
@@ -228,15 +233,12 @@ export default function RestaurantProfileEditScreen() {
       !email.trim() ||
       !address.trim()
     ) {
-      Alert.alert(
-        "Missing information",
-        "Name, phone number, email and address are required.",
-      );
+      setSaveError("Please complete all required fields: restaurant name, phone number, email and full address.");
       return;
     }
 
     if (locationNeedsSelection) {
-      Alert.alert("Confirm restaurant location", "Please choose a matching address suggestion so the address and map location stay accurate.");
+      setSaveError("Please select a matching address suggestion before saving. This confirms the restaurant location on the map.");
       return;
     }
 
@@ -248,10 +250,7 @@ export default function RestaurantProfileEditScreen() {
       latitudeValue < -90 ||
       latitudeValue > 90
     ) {
-      Alert.alert(
-        "Invalid latitude",
-        "Latitude must be a number between -90 and 90.",
-      );
+      setSaveError("The latitude is invalid. Please select your restaurant address again.");
       return;
     }
     if (
@@ -259,10 +258,7 @@ export default function RestaurantProfileEditScreen() {
       longitudeValue < -180 ||
       longitudeValue > 180
     ) {
-      Alert.alert(
-        "Invalid longitude",
-        "Longitude must be a number between -180 and 180.",
-      );
+      setSaveError("The longitude is invalid. Please select your restaurant address again.");
       return;
     }
 
@@ -423,6 +419,10 @@ export default function RestaurantProfileEditScreen() {
               : "Your restaurant is awaiting administrator approval. Editing details does not approve it."}
           </Text>
         </View>
+        {uploadingImage ? (
+          <Text style={styles.saveHint}>Please wait for the cover image upload to finish before saving your profile.</Text>
+        ) : null}
+        {saveError ? <Text style={styles.saveError}>{saveError}</Text> : null}
         <Pressable
           style={[styles.button, (saving || uploadingImage) && styles.disabled]}
           onPress={saveProfile}
@@ -537,6 +537,8 @@ const styles = StyleSheet.create({
   removeImageText: { color: "#B91C1C", fontWeight: "700" },
   imageSuccess: { color: "#166534", fontSize: 13, marginTop: 8 },
   imageError: { color: "#B91C1C", fontSize: 13, lineHeight: 18, marginTop: 8 },
+  saveError: { color: "#B91C1C", backgroundColor: "#FEF2F2", borderWidth: 1, borderColor: "#FECACA", borderRadius: 9, padding: 12, fontSize: 13, lineHeight: 19, marginTop: 8 },
+  saveHint: { color: "#92400E", backgroundColor: "#FFFBEB", borderRadius: 9, padding: 10, fontSize: 13, lineHeight: 18, marginTop: 8 },
   openRow: {
     backgroundColor: "#FFFFFF",
     borderRadius: 12,
