@@ -122,7 +122,7 @@ function getEnteredStreetNumber(address: string): string {
   return match?.[0] ?? "";
 }
 
-export default function AddressAutocomplete({ address, onAddressChange, onSelect, label = "Full address *" }: Props) {
+export default function AddressAutocomplete({ address, onAddressChange, onSelect, label = "Full restaurant address *" }: Props) {
   const [results, setResults] = useState<PhotonFeature[]>([]);
   const [loading, setLoading] = useState(false);
   const [searchError, setSearchError] = useState("");
