@@ -364,18 +364,28 @@ namespace GrabnBite.Controllers
                 RestaurantDocumentType.BankConfirmation
             };
 
-            var unapprovedDocuments = requiredDocuments.Where(required =>
-                !application.Documents.Any(document =>
-                    document.DocumentType == required &&
-                    document.VerificationStatus == RestaurantVerificationStatus.Approved))
+            var missingDocuments = requiredDocuments
+                .Where(required => !application.Documents.Any(document =>
+                    document.DocumentType == required))
                 .Select(required => required.ToString())
                 .ToList();
 
-            if (unapprovedDocuments.Count > 0)
+            var documentsNotApproved = requiredDocuments
+                .Where(required =>
+                    application.Documents.Any(document => document.DocumentType == required) &&
+                    !application.Documents.Any(document =>
+                        document.DocumentType == required &&
+                        document.VerificationStatus == RestaurantVerificationStatus.Approved))
+                .Select(required => required.ToString())
+                .ToList();
+
+            if (missingDocuments.Count > 0 || documentsNotApproved.Count > 0)
                 return Conflict(new
                 {
-                    message = "All required documents must be approved before the application can be approved.",
-                    unapprovedDocuments
+                    message = "The application is not ready for approval. Review the listed documents and request any missing or rejected documents from the restaurant.",
+                    missingDocuments,
+                    documentsNotApproved,
+                    unapprovedDocuments = missingDocuments.Concat(documentsNotApproved).ToList()
                 });
 
             if (application.BankingDetails?.VerificationStatus != RestaurantVerificationStatus.Approved)
