@@ -29,6 +29,8 @@ type PhotonFeature = {
 type AddressSelection = {
   address: string;
   city: string;
+  province: string;
+  postalCode: string;
   latitude: number;
   longitude: number;
 };
@@ -37,6 +39,7 @@ type Props = {
   address: string;
   onAddressChange: (value: string) => void;
   onSelect: (selection: AddressSelection) => void;
+  label?: string;
 };
 
 const SOUTH_AFRICA_BBOX = "16.45,-35.0,32.95,-22.0";
@@ -119,7 +122,7 @@ function getEnteredStreetNumber(address: string): string {
   return match?.[0] ?? "";
 }
 
-export default function AddressAutocomplete({ address, onAddressChange, onSelect }: Props) {
+export default function AddressAutocomplete({ address, onAddressChange, onSelect, label = "Full address *" }: Props) {
   const [results, setResults] = useState<PhotonFeature[]>([]);
   const [loading, setLoading] = useState(false);
   const [searchError, setSearchError] = useState("");
@@ -227,6 +230,8 @@ export default function AddressAutocomplete({ address, onAddressChange, onSelect
     onSelect({
       address: selectedAddress,
       city: selectedCity,
+      province: p.state ?? "",
+      postalCode: p.postcode ?? "",
       longitude: coordinates[0],
       latitude: coordinates[1],
     });
@@ -236,7 +241,7 @@ export default function AddressAutocomplete({ address, onAddressChange, onSelect
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>Full restaurant address *</Text>
+      <Text style={styles.label}>{label}</Text>
       <TextInput
         value={address}
         onChangeText={(value) => {
