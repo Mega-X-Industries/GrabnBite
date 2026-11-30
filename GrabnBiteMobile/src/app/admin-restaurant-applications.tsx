@@ -29,6 +29,39 @@ interface ApplicationSummary {
   updatedAt: string;
 }
 
+const REQUIRED_DOCUMENT_LABELS: Record<string, string> = {
+  CipcCertificate: "CIPC registration certificate",
+  FoodPremisesCertificate: "Food premises Certificate of Acceptability",
+  IdentityOrAuthority: "Identity or proof of authority",
+  BankConfirmation: "Bank confirmation document",
+};
+
+function getApprovalBlocker(error: unknown): { title: string; message: string; requestText?: string } | null {
+  const candidate = error as { data?: unknown; message?: string } | null;
+  const data = candidate?.data as { message?: unknown; unapprovedDocuments?: unknown } | null;
+  const serverMessage = typeof data?.message === "string"
+    ? data.message
+    : typeof candidate?.message === "string"
+      ? candidate.message.replace(/\s*\(HTTP \d+\)$/, "")
+      : "";
+
+  if (Array.isArray(data?.unapprovedDocuments) && data.unapprovedDocuments.length > 0) {
+    const missing = data.unapprovedDocuments.filter((item): item is string => typeof item === "string").map((item) => REQUIRED_DOCUMENT_LABELS[item] ?? item);
+    const list = missing.map((item) => `• ${item}`).join("\n");
+    return {
+      title: "More documents are needed",
+      message: `The restaurant application cannot be approved yet. These required documents are missing or have not been approved:\n\n${list}\n\nRequest the outstanding documents from the restaurant, or review the uploaded versions and approve them if they are correct.`,
+      requestText: `Please upload or replace the following required documents so your restaurant application can be reviewed: ${missing.join(", ")}.`,
+    };
+  }
+
+  const lowerMessage = serverMessage.toLowerCase();
+  if (lowerMessage.includes("payout banking details")) return { title: "Banking details still need approval", message: "The restaurant's payout banking details have not been verified yet. Review the banking details and select ‘Verify banking’ before approving the restaurant." };
+  if (lowerMessage.includes("email address has not been verified")) return { title: "Applicant email not verified", message: "The applicant must verify the email address linked to their account before the restaurant can be approved." };
+  if (lowerMessage.includes("only an application under review")) return { title: "Application is not ready for approval", message: "The application must be submitted for review before it can be approved. If you requested more documents, the restaurant must upload them and resubmit the application first." };
+  if (lowerMessage.includes("operational restaurant profile already exists")) return { title: "Restaurant profile already exists", message: "An operational restaurant profile is already linked to this application. Refresh the application and restaurant list to confirm its current status." };
+  return null;
+}
 interface ApplicationDetail {
   restaurantApplicationId: number;
   applicationReference: string;
@@ -181,7 +214,32 @@ export default function AdminRestaurantApplicationsScreen() {
       setMessage(successMessage);
     } catch (requestError) {
       logAppError("Admin restaurant applications operation", requestError);
-      showError(getUserFacingError(requestError, { title: "We couldn't confirm this review action", message: "The change may already have been saved. Refresh the application and its status before taking another review action.", actionLabel: "Refresh application" }), () => { if (selected) { void openApplication(selected.restaurantApplicationId); void loadApplications(); } });
+      const approvalBlocker = path === "/approve" ? getApprovalBlocker(requestError) : null;
+      if (approvalBlocker) {
+        if (approvalBlocker.requestText) setComment(approvalBlocker.requestText);
+        showError(approvalBlocker);
+      } else {
+        const errorDetails = requestError as { data?: { message?: unknown }; message?: string };
+        const serverMessage = typeof errorDetails?.data?.message === "string"
+          ? errorDetails.data.message
+          : typeof errorDetails?.message === "string"
+            ? errorDetails.message.replace(/\s*\(HTTP \d+\)$/, "")
+            : "";
+        if (path === "/approve" && serverMessage) {
+          showError({ title: "Restaurant approval could not be completed", message: serverMessage });
+        } else {
+          showError(getUserFacingError(requestError, {
+            title: "We couldn't complete this review action",
+            message: "We couldn't complete the review action. Refresh the application to check its latest status, then try again.",
+            actionLabel: "Refresh application",
+          }), () => {
+            if (selected) {
+              void openApplication(selected.restaurantApplicationId);
+              void loadApplications();
+            }
+          });
+        }
+      }
     } finally {
       setWorking(false);
     }
