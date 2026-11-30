@@ -133,6 +133,14 @@ export default function RestaurantScreen() {
       return;
     }
 
+    if (!restaurant?.isOpen) {
+      showError({
+        title: "Restaurant is closed",
+        message: "This restaurant is currently closed, so you can't add items to your cart. Please check back when it reopens.",
+      });
+      return;
+    }
+
     try {
       setAddingItemId(menuItemId);
       setCartMessage("");
@@ -152,10 +160,25 @@ export default function RestaurantScreen() {
     } catch (error) {
       logAppError("Adding a menu item to the cart", error);
       setCartMessage("");
-      showError(getUserFacingError(error, {
-        title: "We couldn't add this item",
-        message: "This item has not been added to your cart. Please check your connection and try again.",
-      }));
+
+      const errorDetails = error as { message?: string; data?: unknown; response?: { data?: unknown } };
+      const serverMessage = [
+        errorDetails?.message,
+        typeof errorDetails?.data === "string" ? errorDetails.data : "",
+        typeof errorDetails?.response?.data === "string" ? errorDetails.response.data : "",
+      ].join(" ").toLowerCase();
+
+      if (serverMessage.includes("restaurant") && serverMessage.includes("closed")) {
+        showError({
+          title: "Restaurant is closed",
+          message: "This restaurant is currently closed, so the item has not been added to your cart. Please check back when it reopens.",
+        });
+      } else {
+        showError(getUserFacingError(error, {
+          title: "We couldn't add this item",
+          message: "This item has not been added to your cart. Please check your connection and try again.",
+        }));
+      }
     } finally {
       setAddingItemId(null);
     }
@@ -281,6 +304,15 @@ export default function RestaurantScreen() {
           <Text style={[styles.menuSubtitle, { color: colors.textSecondary }]}>Choose something delicious</Text>
         </View>
 
+        {!restaurant.isOpen && (
+          <View style={styles.closedRestaurantNotice}>
+            <Text style={styles.closedRestaurantTitle}>Restaurant currently closed</Text>
+            <Text style={styles.closedRestaurantText}>
+              You can browse the menu, but items cannot be added to your cart while this restaurant is closed.
+            </Text>
+          </View>
+        )}
+
         {cartMessage !== "" && (
           <View style={styles.cartMessageContainer}>
             <Text style={styles.cartMessage}>{cartMessage}</Text>
@@ -326,15 +358,16 @@ export default function RestaurantScreen() {
                   <Pressable
                     style={({ pressed }) => [
                       styles.addButton,
+                      !restaurant.isOpen && styles.addButtonClosed,
                       pressed && styles.addButtonPressed,
                       addingItemId === item.menuItemId &&
                         styles.addButtonDisabled,
                     ]}
-                    disabled={addingItemId === item.menuItemId}
+                    disabled={!restaurant.isOpen || addingItemId === item.menuItemId}
                     onPress={() => handleAddToCart(item.menuItemId)}
                   >
                     <Text style={styles.addButtonText}>
-                      {addingItemId === item.menuItemId ? "…" : "+"}
+                      {!restaurant.isOpen ? "×" : addingItemId === item.menuItemId ? "…" : "+"}
                     </Text>
                   </Pressable>
                 </View>
@@ -567,6 +600,29 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
 
+  closedRestaurantNotice: {
+    backgroundColor: "#FFF7ED",
+    borderWidth: 1,
+    borderColor: "#FED7AA",
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    marginBottom: 18,
+  },
+
+  closedRestaurantTitle: {
+    color: "#9A3412",
+    fontSize: 14,
+    fontWeight: "800",
+    marginBottom: 4,
+  },
+
+  closedRestaurantText: {
+    color: "#9A3412",
+    fontSize: 13,
+    lineHeight: 19,
+  },
+
   cartMessageContainer: {
     backgroundColor: "rgba(74, 222, 128, 0.10)",
     borderWidth: 1,
@@ -651,6 +707,10 @@ const styles = StyleSheet.create({
     backgroundColor: "#F97316",
     alignItems: "center",
     justifyContent: "center",
+  },
+
+  addButtonClosed: {
+    backgroundColor: "#9CA3AF",
   },
 
   addButtonPressed: {
