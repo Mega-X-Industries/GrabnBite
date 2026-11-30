@@ -7,11 +7,11 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 
 import { useAuth } from "../context/authContext";
+import AddressAutocomplete from "../components/AddressAutocomplete";
 import { createAddress, getAddresses } from "../services/addressService";
 import { getCart } from "../services/cartService";
 import { Cart } from "../types/cart";
@@ -46,11 +46,13 @@ export default function CheckoutScreen() {
   const [loading, setLoading] = useState(true);
   const [checkingOut, setCheckingOut] = useState(false);
   const [addressModalVisible, setAddressModalVisible] = useState(false);
-  const [addressLabel, setAddressLabel] = useState("");
   const [streetAddress, setStreetAddress] = useState("");
   const [city, setCity] = useState("");
   const [province, setProvince] = useState("");
   const [postalCode, setPostalCode] = useState("");
+  const [latitude, setLatitude] = useState<number | null>(null);
+  const [longitude, setLongitude] = useState<number | null>(null);
+  const [locationNeedsSelection, setLocationNeedsSelection] = useState(false);
   const [savingAddress, setSavingAddress] = useState(false);
   const [addressFormError, setAddressFormError] = useState("");
 
@@ -122,17 +124,24 @@ export default function CheckoutScreen() {
 
   function openAddressModal() {
     setAddressFormError("");
-    setAddressLabel("");
     setStreetAddress("");
     setCity("");
     setProvince("");
     setPostalCode("");
+    setLatitude(null);
+    setLongitude(null);
+    setLocationNeedsSelection(false);
     setAddressModalVisible(true);
   }
 
   async function handleSaveAddress() {
-    if (!streetAddress.trim() || !city.trim() || !province.trim() || !postalCode.trim()) {
-      setAddressFormError("Please complete the street address, city, province and postal code.");
+    if (!streetAddress.trim() || !city.trim() || !province.trim()) {
+      setAddressFormError("Please select a complete delivery address suggestion that includes the city and province.");
+      return;
+    }
+
+    if (locationNeedsSelection || latitude === null || longitude === null) {
+      setAddressFormError("Please select a matching OpenStreetMap address suggestion before saving.");
       return;
     }
 
@@ -146,13 +155,13 @@ export default function CheckoutScreen() {
       setAddressFormError("");
 
       const newAddress = await createAddress({
-        label: addressLabel.trim(),
+        label: "Delivery Address",
         streetAddress: streetAddress.trim(),
         city: city.trim(),
         province: province.trim(),
         postalCode: postalCode.trim(),
-        latitude: 0,
-        longitude: 0,
+        latitude,
+        longitude,
         isDefault: addresses.length === 0,
       }, token);
 
@@ -160,7 +169,6 @@ export default function CheckoutScreen() {
       setSelectedAddressId(newAddress.addressId);
       setShowAllAddresses(false);
       setAddressModalVisible(false);
-      setAddressLabel("");
       setStreetAddress("");
       setCity("");
       setProvince("");
@@ -396,46 +404,36 @@ export default function CheckoutScreen() {
                 </View>
               ) : null}
 
-              <Text style={[styles.inputLabel, { color: colors.text }]}>Address label (optional)</Text>
-              <TextInput
-                style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
-                placeholder="e.g. Home, Work"
-                placeholderTextColor={theme === "dark" ? "#94A3B8" : "#64748B"}
-                value={addressLabel}
-                onChangeText={setAddressLabel}
-              />
-              <Text style={[styles.inputLabel, { color: colors.text }]}>Street address *</Text>
-              <TextInput
-                style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
-                placeholder="e.g. 12 Main Street"
-                placeholderTextColor={theme === "dark" ? "#94A3B8" : "#64748B"}
-                value={streetAddress}
-                onChangeText={setStreetAddress}
-              />
-              <Text style={[styles.inputLabel, { color: colors.text }]}>City *</Text>
-              <TextInput
-                style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
-                placeholder="e.g. Gqeberha"
-                placeholderTextColor={theme === "dark" ? "#94A3B8" : "#64748B"}
-                value={city}
-                onChangeText={setCity}
-              />
-              <Text style={[styles.inputLabel, { color: colors.text }]}>Province *</Text>
-              <TextInput
-                style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
-                placeholder="e.g. Eastern Cape"
-                placeholderTextColor={theme === "dark" ? "#94A3B8" : "#64748B"}
-                value={province}
-                onChangeText={setProvince}
-              />
-              <Text style={[styles.inputLabel, { color: colors.text }]}>Postal code *</Text>
-              <TextInput
-                style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
-                placeholder="e.g. 6001"
-                placeholderTextColor={theme === "dark" ? "#94A3B8" : "#64748B"}
-                value={postalCode}
-                onChangeText={setPostalCode}
-                keyboardType="number-pad"
+              <AddressAutocomplete
+                address={streetAddress}
+                label="Delivery address *"
+                onAddressChange={(value) => {
+                  setStreetAddress(value);
+                  setCity("");
+                  setProvince("");
+                  setPostalCode("");
+                  setLatitude(null);
+                  setLongitude(null);
+                  setLocationNeedsSelection(true);
+                  setAddressFormError("");
+                }}
+                onSelect={({
+                  address: selectedAddress,
+                  city: selectedCity,
+                  province: selectedProvince,
+                  postalCode: selectedPostalCode,
+                  latitude: selectedLatitude,
+                  longitude: selectedLongitude,
+                }) => {
+                  setStreetAddress(selectedAddress);
+                  setCity(selectedCity);
+                  setProvince(selectedProvince);
+                  setPostalCode(selectedPostalCode ?? "");
+                  setLatitude(selectedLatitude);
+                  setLongitude(selectedLongitude);
+                  setLocationNeedsSelection(false);
+                  setAddressFormError("");
+                }}
               />
 
               <Pressable
