@@ -550,10 +550,15 @@ namespace GrabnBite.Controllers
                 return Forbid();
             }
 
-            if (delivery.Status != "DELIVERING")
+            // Share the driver's live position from assignment through delivery.
+            // This lets customers see the approach to the restaurant as well as
+            // the journey to their delivery address.
+            if (delivery.Status != "ASSIGNED" &&
+                delivery.Status != "PICKED_UP" &&
+                delivery.Status != "DELIVERING")
             {
                 return BadRequest(
-                    "Driver location can only be updated during an active delivery.");
+                    "Driver location can only be updated for an active assigned delivery.");
             }
 
             if (dto.Latitude < -90 ||
@@ -580,6 +585,73 @@ namespace GrabnBite.Controllers
                 orderId = delivery.OrderId,
                 latitude = dto.Latitude,
                 longitude = dto.Longitude
+            });
+        }
+
+        // ============================================================
+        // GET CUSTOMER ORDER TRACKING
+        // Customer only
+        // GET: api/Delivery/order/{orderId}/tracking
+        // ============================================================
+
+        [Authorize(Roles = "Customer")]
+        [HttpGet("order/{orderId:int}/tracking")]
+        public async Task<IActionResult> GetOrderTracking(int orderId)
+        {
+            var userId = GetCurrentUserId();
+
+            if (userId == null)
+            {
+                return Unauthorized();
+            }
+
+            if (orderId <= 0)
+            {
+                return BadRequest("A valid order id is required.");
+            }
+
+            var delivery = await _context.Deliveries
+                .AsNoTracking()
+                .Include(d => d.Order)
+                .Include(d => d.Order.Restaurant)
+                .FirstOrDefaultAsync(d =>
+                    d.OrderId == orderId &&
+                    d.Order.UserId == userId.Value);
+
+            if (delivery == null)
+            {
+                return NotFound("No delivery is available for this order.");
+            }
+
+            var isActive = delivery.Status == "ASSIGNED" ||
+                delivery.Status == "PICKED_UP" ||
+                delivery.Status == "DELIVERING";
+
+            return Ok(new
+            {
+                deliveryId = delivery.DeliveryId,
+                orderId = delivery.OrderId,
+                status = delivery.Status,
+                driverLocationAvailable =
+                    delivery.DriverLatitude.HasValue &&
+                    delivery.DriverLongitude.HasValue,
+                driverLatitude = delivery.DriverLatitude,
+                driverLongitude = delivery.DriverLongitude,
+                restaurant = new
+                {
+                    name = delivery.Order.Restaurant.Name,
+                    address = delivery.Order.Restaurant.Address,
+                    latitude = delivery.Order.Restaurant.Latitude,
+                    longitude = delivery.Order.Restaurant.Longitude
+                },
+                destination = new
+                {
+                    address = delivery.Order.DeliveryStreetAddress,
+                    city = delivery.Order.DeliveryCity,
+                    latitude = delivery.Order.DeliveryLatitude,
+                    longitude = delivery.Order.DeliveryLongitude
+                },
+                isActive
             });
         }
 
