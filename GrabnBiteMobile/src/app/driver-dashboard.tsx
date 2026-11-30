@@ -11,6 +11,7 @@ import {
     View,
 } from "react-native";
 import { useAuth } from "../context/authContext";
+import { Platform } from "react-native";
 import { apiRequest } from "../services/api";
 import { AppThemeColors, useThemePreference } from "../context/ThemeContext";
 import { Layout, Radius, Spacing, Typography } from "../constants/designSystem";
@@ -80,6 +81,8 @@ export default function DriverDashboard() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+
+  const lastLocationSentAtRef = useRef(0);
 
   const loadDriverDataRetryRef = useRef<() => void>(() => {});
 
@@ -179,6 +182,57 @@ export default function DriverDashboard() {
       loadDriverDataRetryRef.current();
     }, [user, router]),
   );
+
+  // The browser driver dashboard shares GPS updates for its active delivery.
+  // Native GPS support will use Expo Location in the mobile build.
+  useEffect(() => {
+    if (Platform.OS !== "web" || !activeDelivery || !token) {
+      return;
+    }
+
+    const trackableStatuses = ["ASSIGNED", "PICKED_UP", "DELIVERING"];
+    if (!trackableStatuses.includes(activeDelivery.status)) {
+      return;
+    }
+
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      return;
+    }
+
+    const watchId = navigator.geolocation.watchPosition(
+      (position) => {
+        const now = Date.now();
+        if (now - lastLocationSentAtRef.current < 5000) {
+          return;
+        }
+
+        lastLocationSentAtRef.current = now;
+        void apiRequest(
+          `/api/Delivery/${activeDelivery.deliveryId}/location`,
+          {
+            method: "PUT",
+            body: JSON.stringify({
+              latitude: position.coords.latitude,
+              longitude: position.coords.longitude,
+            }),
+          },
+          token,
+        ).catch((error) => {
+          logAppError("Sharing driver location", error);
+        });
+      },
+      (error) => {
+        logAppError("Reading driver location", error);
+      },
+      {
+        enableHighAccuracy: true,
+        maximumAge: 5000,
+        timeout: 15000,
+      },
+    );
+
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [activeDelivery?.deliveryId, activeDelivery?.status, token]);
 
   const refresh = async () => {
     setRefreshing(true);
