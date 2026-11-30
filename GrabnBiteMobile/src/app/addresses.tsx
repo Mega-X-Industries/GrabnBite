@@ -9,7 +9,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 
@@ -39,7 +38,6 @@ export default function AddressesScreen() {
 
   const [modalVisible, setModalVisible] = useState(false);
 
-  const [label, setLabel] = useState("");
   const [streetAddress, setStreetAddress] = useState("");
   const [city, setCity] = useState("");
   const [province, setProvince] = useState("");
@@ -108,7 +106,6 @@ export default function AddressesScreen() {
   };
 
   const resetForm = () => {
-    setLabel("");
     setStreetAddress("");
     setCity("");
     setProvince("");
@@ -124,10 +121,9 @@ export default function AddressesScreen() {
     if (
       !streetAddress.trim() ||
       !city.trim() ||
-      !province.trim() ||
-      !postalCode.trim()
+      !province.trim()
     ) {
-      setSaveError("Please complete the required address fields. Select a suggested location and enter a postal code if one was not provided.");
+      setSaveError("Please select a complete address suggestion that includes the city and province.");
       return;
     }
 
@@ -145,7 +141,7 @@ export default function AddressesScreen() {
       }
 
       const newAddress = await createAddress({
-        label: label.trim(),
+        label: "Delivery Address",
         streetAddress: streetAddress.trim(),
         city: city.trim(),
         province: province.trim(),
@@ -370,17 +366,6 @@ export default function AddressesScreen() {
                 Save a delivery address for your future orders.
               </Text>
 
-              {/* Label */}
-              <Text style={[styles.label, { color: colors.text }]}>Address Label</Text>
-
-              <TextInput
-                style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
-                placeholder="e.g. Home, Work"
-                placeholderTextColor="#94A3B8"
-                value={label}
-                onChangeText={setLabel}
-              />
-
               {/* Delivery address search */}
               <AddressAutocomplete
                 address={streetAddress}
@@ -404,39 +389,6 @@ export default function AddressesScreen() {
                 }}
               />
 
-              {/* City */}
-              <Text style={[styles.label, { color: colors.text }]}>City *</Text>
-
-              <TextInput
-                style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
-                placeholder="e.g. Gqeberha"
-                placeholderTextColor="#94A3B8"
-                value={city}
-                onChangeText={setCity}
-              />
-
-              {/* Province */}
-              <Text style={[styles.label, { color: colors.text }]}>Province *</Text>
-
-              <TextInput
-                style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
-                placeholder="e.g. Eastern Cape"
-                placeholderTextColor="#94A3B8"
-                value={province}
-                onChangeText={setProvince}
-              />
-
-              {/* Postal Code */}
-              <Text style={[styles.label, { color: colors.text }]}>Postal Code *</Text>
-
-              <TextInput
-                style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
-                placeholder="e.g. 6001"
-                placeholderTextColor="#94A3B8"
-                value={postalCode}
-                onChangeText={setPostalCode}
-                keyboardType="number-pad"
-              />
               {saveError ? <Text style={styles.formError}>{saveError}</Text> : null}
               <Pressable
                 style={[styles.saveButton, { backgroundColor: colors.accent }, saving && styles.buttonDisabled]}
