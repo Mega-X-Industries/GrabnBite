@@ -185,22 +185,28 @@ export default function DriverDashboard() {
 
   // The browser driver dashboard shares GPS updates for its active delivery.
   // Native GPS support will use Expo Location in the mobile build.
+  const activeDeliveryId = activeDelivery?.deliveryId;
+  const activeDeliveryStatus = activeDelivery?.status;
+
   useEffect(() => {
-    if (Platform.OS !== "web" || !activeDelivery || !token) {
+    if (Platform.OS !== "web" || !activeDeliveryId || !token) {
       return;
     }
 
     const trackableStatuses = ["ASSIGNED", "PICKED_UP", "DELIVERING"];
-    if (!trackableStatuses.includes(activeDelivery.status)) {
+    if (!activeDeliveryStatus || !trackableStatuses.includes(activeDeliveryStatus)) {
       return;
     }
 
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
+    const geolocation = typeof navigator !== "undefined"
+      ? (navigator as any).geolocation
+      : null;
+    if (!geolocation) {
       return;
     }
 
-    const watchId = navigator.geolocation.watchPosition(
-      (position) => {
+    const watchId = geolocation.watchPosition(
+      (position: GeolocationPosition) => {
         const now = Date.now();
         if (now - lastLocationSentAtRef.current < 5000) {
           return;
@@ -208,7 +214,7 @@ export default function DriverDashboard() {
 
         lastLocationSentAtRef.current = now;
         void apiRequest(
-          `/api/Delivery/${activeDelivery.deliveryId}/location`,
+          `/api/Delivery/${activeDeliveryId}/location`,
           {
             method: "PUT",
             body: JSON.stringify({
@@ -221,7 +227,7 @@ export default function DriverDashboard() {
           logAppError("Sharing driver location", error);
         });
       },
-      (error) => {
+      (error: GeolocationPositionError) => {
         logAppError("Reading driver location", error);
       },
       {
@@ -231,8 +237,8 @@ export default function DriverDashboard() {
       },
     );
 
-    return () => navigator.geolocation.clearWatch(watchId);
-  }, [activeDelivery?.deliveryId, activeDelivery?.status, token]);
+    return () => geolocation.clearWatch(watchId);
+  }, [activeDeliveryId, activeDeliveryStatus, token]);
 
   const refresh = async () => {
     setRefreshing(true);
