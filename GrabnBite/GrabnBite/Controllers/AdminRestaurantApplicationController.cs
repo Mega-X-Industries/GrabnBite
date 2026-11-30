@@ -405,7 +405,11 @@ namespace GrabnBite.Controllers
                 Name = application.TradingName!,
                 Description = application.RestaurantCategory ?? string.Empty,
                 PhoneNumber = application.RestaurantContactNumber!,
-                Email = application.BusinessEmail!,
+                // Business email is optional on the application form. The restaurant profile
+                // still requires an email, so fall back to the verified account email.
+                Email = string.IsNullOrWhiteSpace(application.BusinessEmail)
+                    ? application.User.Email
+                    : application.BusinessEmail.Trim(),
                 Address = application.PhysicalAddress!,
                 Latitude = (decimal)(application.Latitude ?? 0d),
                 Longitude = (decimal)(application.Longitude ?? 0d),
