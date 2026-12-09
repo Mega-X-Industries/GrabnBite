@@ -187,7 +187,7 @@ const documentTypes: { type: DriverDocumentType; label: string; note: string }[]
   { type: "VehicleLicence", label: "Valid vehicle licence documentation", note: "For motor vehicles" },
   { type: "RoadworthinessCertificate", label: "Roadworthiness documentation", note: "Where required" },
   { type: "ProofOfInsurance", label: "Proof of insurance", note: "For motor vehicles" },
-  { type: "ThirdPartyVehiclePermission", label: "Permission to use vehicle", note: "If vehicle belongs to someone else" },
+  { type: "ThirdPartyVehiclePermission", label: "Owner's written permission to use bicycle / vehicle", note: "Required if it is not owned by you" },
   { type: "BankConfirmation", label: "Bank confirmation letter / statement", note: "Required" },
 ];
 
@@ -591,7 +591,7 @@ export default function DriverApplicationScreen() {
           "Bank confirmation letter or statement", "Vehicle registration certificate",
           "Valid vehicle licence documentation", "Proof of vehicle insurance",
           "Valid driver's licence", "Professional driving permit", "Roadworthiness documentation",
-          "Permission to use the vehicle", "Business registration documents",
+          "Permission to use the bicycle or vehicle", "Business registration documents",
         ];
         const firstMissingItem = String(missing[0]);
         const stepForMissingItem = (item: string) => {
