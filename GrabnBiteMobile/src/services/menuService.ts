@@ -1,4 +1,4 @@
-import { apiRequest, createImageFormData } from "./api";
+import { apiGetCached, apiRequest, createImageFormData, invalidateApiCache } from "./api";
 
 export interface MenuItem {
   menuItemId: number;
@@ -36,11 +36,11 @@ export interface UpdateMenuItem {
 export async function getRestaurantMenu(
   restaurantId: number,
 ): Promise<MenuItem[]> {
-  return apiRequest(`/api/MenuItem/restaurant/${restaurantId}`);
+  return apiGetCached<MenuItem[]>(`/api/MenuItem/restaurant/${restaurantId}`);
 }
 
-export async function getMenuCategories(): Promise<MenuCategory[]> {
-  return apiRequest("/api/MenuCategory");
+export async function getMenuCategories(restaurantId: number): Promise<MenuCategory[]> {
+  return apiGetCached<MenuCategory[]>(`/api/MenuCategory/restaurant/${restaurantId}`);
 }
 
 export async function createMenuItem(
@@ -48,14 +48,13 @@ export async function createMenuItem(
   data: CreateMenuItem,
   token: string,
 ): Promise<MenuItem> {
-  return apiRequest(
+  const created = await apiRequest(
     `/api/MenuItem/restaurant/${restaurantId}`,
-    {
-      method: "POST",
-      body: JSON.stringify(data),
-    },
+    { method: "POST", body: JSON.stringify(data) },
     token,
   );
+  invalidateApiCache(`/api/MenuItem/restaurant/${restaurantId}`);
+  return created;
 }
 
 export async function updateMenuItem(
@@ -64,14 +63,13 @@ export async function updateMenuItem(
   data: UpdateMenuItem,
   token: string,
 ): Promise<MenuItem> {
-  return apiRequest(
+  const updated = await apiRequest(
     `/api/MenuItem/restaurant/${restaurantId}/${menuItemId}`,
-    {
-      method: "PUT",
-      body: JSON.stringify(data),
-    },
+    { method: "PUT", body: JSON.stringify(data) },
     token,
   );
+  invalidateApiCache(`/api/MenuItem/restaurant/${restaurantId}`);
+  return updated;
 }
 
 export async function deleteMenuItem(
@@ -79,13 +77,13 @@ export async function deleteMenuItem(
   menuItemId: number,
   token: string,
 ) {
-  return apiRequest(
+  const deleted = await apiRequest(
     `/api/MenuItem/restaurant/${restaurantId}/${menuItemId}`,
-    {
-      method: "DELETE",
-    },
+    { method: "DELETE" },
     token,
   );
+  invalidateApiCache(`/api/MenuItem/restaurant/${restaurantId}`);
+  return deleted;
 }
 
 export interface CreateMenuCategory {
@@ -103,11 +101,13 @@ export async function createMenuCategory(
   data: CreateMenuCategory,
   token: string,
 ): Promise<MenuCategory> {
-  return apiRequest(
+  const created = await apiRequest(
     `/api/MenuCategory/restaurant/${restaurantId}`,
     { method: "POST", body: JSON.stringify(data) },
     token,
   );
+  invalidateApiCache(`/api/MenuCategory/restaurant/${restaurantId}`);
+  return created;
 }
 
 export async function updateMenuCategory(
@@ -116,11 +116,13 @@ export async function updateMenuCategory(
   data: UpdateMenuCategory,
   token: string,
 ): Promise<MenuCategory> {
-  return apiRequest(
+  const updated = await apiRequest(
     `/api/MenuCategory/restaurant/${restaurantId}/${categoryId}`,
     { method: "PUT", body: JSON.stringify(data) },
     token,
   );
+  invalidateApiCache(`/api/MenuCategory/restaurant/${restaurantId}`);
+  return updated;
 }
 
 export async function deleteMenuCategory(
@@ -128,11 +130,12 @@ export async function deleteMenuCategory(
   categoryId: number,
   token: string,
 ): Promise<void> {
-  return apiRequest(
+  await apiRequest(
     `/api/MenuCategory/restaurant/${restaurantId}/${categoryId}`,
     { method: "DELETE" },
     token,
   );
+  invalidateApiCache(`/api/MenuCategory/restaurant/${restaurantId}`);
 }
 
 export async function uploadMenuItemImage(
@@ -143,11 +146,13 @@ export async function uploadMenuItemImage(
 ): Promise<MenuItem> {
   const formData = await createImageFormData(asset);
 
-  return apiRequest(
+  const updated = await apiRequest(
     `/api/MenuItem/restaurant/${restaurantId}/${menuItemId}/image`,
     { method: "POST", body: formData },
     token,
   );
+  invalidateApiCache(`/api/MenuItem/restaurant/${restaurantId}`);
+  return updated;
 }
 
 export async function deleteMenuItemImage(
@@ -155,9 +160,11 @@ export async function deleteMenuItemImage(
   menuItemId: number,
   token: string,
 ): Promise<MenuItem> {
-  return apiRequest(
+  const updated = await apiRequest(
     `/api/MenuItem/restaurant/${restaurantId}/${menuItemId}/image`,
     { method: "DELETE" },
     token,
   );
+  invalidateApiCache(`/api/MenuItem/restaurant/${restaurantId}`);
+  return updated;
 }

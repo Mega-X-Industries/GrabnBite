@@ -9,6 +9,50 @@ const API_URL =
 
 const TOKEN_KEY = "grabnbite_token";
 
+// Short-lived in-memory cache for public read-only data. This avoids repeating
+// identical requests while users move between screens in the same app session.
+const GET_CACHE_TTL_MS = 30_000;
+const getCache = new Map<string, { value: unknown; expiresAt: number }>();
+const getRequestsInFlight = new Map<string, Promise<unknown>>();
+
+export async function apiGetCached<T>(endpoint: string): Promise<T> {
+  const cached = getCache.get(endpoint);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.value as T;
+  }
+
+  const existingRequest = getRequestsInFlight.get(endpoint);
+  if (existingRequest) {
+    return existingRequest as Promise<T>;
+  }
+
+  const request = apiRequest(endpoint).then((value) => {
+    getCache.set(endpoint, {
+      value,
+      expiresAt: Date.now() + GET_CACHE_TTL_MS,
+    });
+    return value as T;
+  }).finally(() => {
+    getRequestsInFlight.delete(endpoint);
+  });
+
+  getRequestsInFlight.set(endpoint, request);
+  return request;
+}
+
+export function invalidateApiCache(endpointPrefix?: string): void {
+  if (!endpointPrefix) {
+    getCache.clear();
+    return;
+  }
+
+  for (const key of getCache.keys()) {
+    if (key.startsWith(endpointPrefix)) {
+      getCache.delete(key);
+    }
+  }
+}
+
 /** Build a multipart image body that works on both web and native platforms. */
 export async function createImageFormData(
   asset: { uri: string; name: string; type: string },

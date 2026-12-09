@@ -12,6 +12,7 @@ import {
 } from "react-native";
 
 import { useAuth } from "../context/authContext";
+import { AppThemeColors, useThemePreference } from "../context/ThemeContext";
 import { useErrorFeedback } from "../context/ErrorFeedbackContext";
 import { getUserFacingError, logAppError } from "../services/errorHandler";
 import { getMyRestaurant } from "../services/restaurantService";
@@ -24,6 +25,8 @@ import {
 } from "../services/menuService";
 
 export default function RestaurantCategoriesScreen() {
+  const { theme } = useThemePreference();
+  const colors = AppThemeColors[theme];
   const { user, token, loading: authLoading } = useAuth();
   const { showError } = useErrorFeedback();
   const [restaurantId, setRestaurantId] = useState<number | null>(null);
@@ -41,8 +44,8 @@ export default function RestaurantCategoriesScreen() {
     try {
       const restaurant = await getMyRestaurant(token);
       setRestaurantId(restaurant.restaurantId);
-      const all = await getMenuCategories();
-      setCategories(all.filter((item) => item.restaurantId === restaurant.restaurantId));
+      const restaurantCategories = await getMenuCategories(restaurant.restaurantId);
+      setCategories(restaurantCategories);
       setError("");
     } catch (err) {
       logAppError("Restaurant categories operation", err);
@@ -133,11 +136,11 @@ export default function RestaurantCategoriesScreen() {
   if (!token || user?.role !== "Restaurant") return null;
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()}><Text style={styles.back}>‹  Back</Text></Pressable>
-        <Text style={styles.heading}>Menu categories</Text>
-        <Text style={styles.subheading}>Organise the sections customers see on your menu.</Text>
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <View style={[styles.header, { backgroundColor: colors.header }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={[styles.backButton, { backgroundColor: colors.accentSoft }]}><Text style={[styles.back, { color: colors.accent }]}>‹</Text></Pressable>
+        <Text style={[styles.heading, { color: colors.accent }]}>Menu Categories</Text>
+        
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -146,7 +149,7 @@ export default function RestaurantCategoriesScreen() {
             <Text style={styles.addButtonText}>+ Add category</Text>
           </Pressable>
         ) : (
-          <View style={styles.form}>
+          <View style={[styles.form, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
             <Text style={styles.formTitle}>{editing ? "Edit category" : "New category"}</Text>
             <Text style={styles.label}>Category name *</Text>
             <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="e.g. Burgers" />
@@ -165,7 +168,7 @@ export default function RestaurantCategoriesScreen() {
             <Text style={styles.muted}>Create categories such as Breakfast, Main Meals, Drinks or Desserts.</Text>
           </View>
         ) : categories.map((category) => (
-          <View key={category.menuCategoryId} style={styles.card}>
+          <View key={category.menuCategoryId} style={[styles.card, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
             <View style={styles.categoryInfo}>
               <Text style={styles.categoryName}>{category.name}</Text>
               {category.description ? <Text style={styles.muted}>{category.description}</Text> : null}
@@ -182,12 +185,12 @@ export default function RestaurantCategoriesScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#F8FAFC" },
-  header: { backgroundColor: "#071B2C", paddingHorizontal: 22, paddingTop: 54, paddingBottom: 24 },
-  back: { color: "#FDBA74", fontWeight: "700", marginBottom: 16 },
-  heading: { color: "#FFFFFF", fontSize: 25, fontWeight: "800" },
-  subheading: { color: "#CBD5E1", marginTop: 6, lineHeight: 19 },
-  content: { width: "100%", maxWidth: 800, alignSelf: "center", padding: 20, paddingBottom: 50 },
+  screen: { flex: 1 },
+  header: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 16, flexDirection: "row", alignItems: "center", gap: 12 },
+  backButton: { width: 42, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: "#FFF1E6" },
+  back: { fontSize: 34, lineHeight: 38, marginTop: -4, fontWeight: "600" },
+  heading: { flex: 1, fontSize: 25, fontWeight: "800" },
+  content: { width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 20, paddingTop: 0, paddingBottom: 50 },
   addButton: { backgroundColor: "#F97316", minHeight: 48, borderRadius: 10, justifyContent: "center", alignItems: "center", padding: 12, marginBottom: 16 },
   addButtonText: { color: "#FFFFFF", fontWeight: "800", fontSize: 14 },
   form: { backgroundColor: "#FFFFFF", borderRadius: 14, padding: 18, marginBottom: 18, borderWidth: 1, borderColor: "#E2E8F0" },

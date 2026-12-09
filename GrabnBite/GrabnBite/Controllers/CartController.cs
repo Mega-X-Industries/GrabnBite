@@ -50,43 +50,28 @@ namespace GrabnBite.Controllers
 
             var carts = await _context.Carts
                 .AsNoTracking()
-                .Include(c => c.Restaurant)
-                .Include(c => c.CartItems)
-                    .ThenInclude(ci => ci.MenuItem)
-                .Where(c => c.UserId == userId.Value)
-                .OrderByDescending(c => c.UpdatedAt)
+                .Where(cart => cart.UserId == userId.Value)
+                .OrderByDescending(cart => cart.UpdatedAt)
+                .Select(cart => new CartResponseDto
+                {
+                    CartId = cart.CartId,
+                    RestaurantId = cart.RestaurantId,
+                    RestaurantName = cart.Restaurant.Name,
+                    Items = cart.CartItems.Select(item => new CartItemResponseDto
+                    {
+                        CartItemId = item.CartItemId,
+                        MenuItemId = item.MenuItemId,
+                        MenuItemName = item.MenuItem.Name,
+                        Quantity = item.Quantity,
+                        UnitPrice = item.UnitPrice,
+                        Subtotal = item.UnitPrice * item.Quantity
+                    }).ToList(),
+                    TotalAmount = cart.CartItems.Sum(item =>
+                        (decimal?)(item.UnitPrice * item.Quantity)) ?? 0m
+                })
                 .ToListAsync();
 
-            if (carts.Count == 0)
-            {
-                return Ok(Array.Empty<CartResponseDto>());
-            }
-
-            var response = carts.Select(cart => new CartResponseDto
-            {
-                CartId = cart.CartId,
-                RestaurantId = cart.RestaurantId,
-                RestaurantName = cart.Restaurant.Name,
-
-                Items = cart.CartItems.Select(ci =>
-                    new CartItemResponseDto
-                    {
-                        CartItemId = ci.CartItemId,
-                        MenuItemId = ci.MenuItemId,
-                        MenuItemName = ci.MenuItem.Name,
-                        Quantity = ci.Quantity,
-                        UnitPrice = ci.UnitPrice,
-                        Subtotal = ci.UnitPrice * ci.Quantity
-                    }).ToList()
-            }).ToList();
-
-            foreach (var cartResponse in response)
-            {
-                cartResponse.TotalAmount =
-                    cartResponse.Items.Sum(i => i.Subtotal);
-            }
-
-            return Ok(response);
+            return Ok(carts);
         }
 
         // ============================================================

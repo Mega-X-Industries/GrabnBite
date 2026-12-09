@@ -14,6 +14,8 @@ import {
 } from "react-native";
 
 import { useAuth } from "../context/authContext";
+import LocationPicker from "../components/LocationPicker";
+import AddressAutocomplete from "../components/AddressAutocomplete";
 import { useErrorFeedback } from "../context/ErrorFeedbackContext";
 import { getUserFacingError, logAppError } from "../services/errorHandler";
 import {
@@ -37,6 +39,8 @@ type DraftForm = {
   restaurantCategory: string;
   physicalAddress: string;
   city: string;
+  latitude: number | null;
+  longitude: number | null;
   restaurantContactNumber: string;
   businessEmail: string;
   websiteOrSocialMediaUrl: string;
@@ -62,7 +66,8 @@ type DraftForm = {
 
 const applicationStepTitles = [
   "Restaurant information",
-  "Contact information",
+  "Business contact",
+  "Authorised representative",
   "Restaurant address & location",
   "Banking details",
   "Business documents",
@@ -90,6 +95,53 @@ const normalizeTimeOnly = (value: string | null): string | null => {
     : trimmedValue;
 };
 
+
+function hasStreetOrBuildingNumber(address: string): boolean {
+  const firstAddressLine = address.split(",")[0]?.trim() ?? "";
+  return /^(?:\d+[A-Za-z]?(?:\s*\/\s*\d+[A-Za-z]?)?|Unit\s+[A-Za-z0-9-]+|Suite\s+[A-Za-z0-9-]+)/i.test(firstAddressLine);
+}
+
+function buildDraftPayload(form: DraftForm): SaveRestaurantApplicationDraft {
+  const preparationTime = form.averagePreparationTimeMinutes.trim()
+    ? Number(form.averagePreparationTimeMinutes)
+    : null;
+  const deliveryDistance = form.maximumDeliveryDistanceKm.trim()
+    ? Number(form.maximumDeliveryDistanceKm)
+    : null;
+
+  return {
+    tradingName: form.tradingName,
+    registeredBusinessName: form.registeredBusinessName,
+    cipcRegistrationNumber: form.cipcRegistrationNumber,
+    restaurantCategory: form.restaurantCategory,
+    physicalAddress: form.physicalAddress.trim(),
+    city: form.city,
+    latitude: form.latitude,
+    longitude: form.longitude,
+    restaurantContactNumber: form.restaurantContactNumber,
+    businessEmail: form.businessEmail.trim() || null,
+    websiteOrSocialMediaUrl: form.websiteOrSocialMediaUrl.trim() || null,
+    representativeFullName: form.representativeFullName,
+    representativePosition: form.representativePosition,
+    representativeMobileNumber: form.representativeMobileNumber,
+    representativeEmail: form.representativeEmail.trim() || null,
+    hasAuthorityToRepresent: form.hasAuthorityToRepresent,
+    offersCustomerCollection: form.offersCustomerCollection,
+    offersRestaurantDelivery: form.offersRestaurantDelivery,
+    offersGrubnBiteDelivery: form.offersGrubnBiteDelivery,
+    averagePreparationTimeMinutes: preparationTime,
+    maximumDeliveryDistanceKm: deliveryDistance,
+    deliveryInstructions: form.deliveryInstructions,
+    commissionOfferAccepted: form.commissionOfferAccepted,
+    operatingHours: form.operatingHours.map((hour) => ({
+      ...hour,
+      dayOfWeek: dayOfWeekToNumber[hour.dayOfWeek],
+      openingTime: normalizeTimeOnly(hour.openingTime),
+      closingTime: normalizeTimeOnly(hour.closingTime),
+    })),
+  };
+}
+
 const emptyForm: DraftForm = {
   tradingName: "",
   registeredBusinessName: "",
@@ -97,6 +149,8 @@ const emptyForm: DraftForm = {
   restaurantCategory: "",
   physicalAddress: "",
   city: "",
+  latitude: null,
+  longitude: null,
   restaurantContactNumber: "",
   businessEmail: "",
   websiteOrSocialMediaUrl: "",
@@ -116,9 +170,9 @@ const emptyForm: DraftForm = {
     "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
   ].map((dayOfWeek) => ({
     dayOfWeek,
-    isOpen: false,
-    openingTime: null,
-    closingTime: null,
+    isOpen: true,
+    openingTime: "09:00",
+    closingTime: "21:00",
   })),
 };
 
@@ -147,6 +201,7 @@ export default function RestaurantApplicationEditScreen() {
   });
   const [error, setError] = useState("");
   const [currentStep, setCurrentStep] = useState(0);
+  const [showLocationMap, setShowLocationMap] = useState(false);
 
   const handleCancel = async () => {
     try {
@@ -179,15 +234,25 @@ export default function RestaurantApplicationEditScreen() {
           registeredBusinessName: result.registeredBusinessName ?? "",
           cipcRegistrationNumber: result.cipcRegistrationNumber ?? "",
           restaurantCategory: result.restaurantCategory ?? "",
-          physicalAddress: result.physicalAddress ?? "",
+          physicalAddress: result.physicalAddress?.includes(",")
+            ? result.physicalAddress
+            : [result.physicalAddress, result.city].filter(Boolean).join(", "),
           city: result.city ?? "",
+          latitude: result.latitude ?? null,
+          longitude: result.longitude ?? null,
           restaurantContactNumber: result.restaurantContactNumber ?? "",
           businessEmail: result.businessEmail ?? "",
           websiteOrSocialMediaUrl: result.websiteOrSocialMediaUrl ?? "",
-          representativeFullName: result.representativeFullName ?? "",
+          // Use the restaurant owner's account details as defaults, but never
+          // overwrite representative details already saved in the application.
+          representativeFullName:
+            result.representativeFullName?.trim() ||
+            [user?.firstName, user?.lastName].filter(Boolean).join(" ").trim(),
           representativePosition: result.representativePosition ?? "",
-          representativeMobileNumber: result.representativeMobileNumber ?? "",
-          representativeEmail: result.representativeEmail ?? "",
+          representativeMobileNumber:
+            result.representativeMobileNumber?.trim() || user?.phoneNumber?.trim() || "",
+          representativeEmail:
+            result.representativeEmail?.trim() || user?.email?.trim() || "",
           hasAuthorityToRepresent: result.hasAuthorityToRepresent,
           offersCustomerCollection: result.offersCustomerCollection ?? false,
           offersRestaurantDelivery: result.offersRestaurantDelivery ?? false,
@@ -202,9 +267,15 @@ export default function RestaurantApplicationEditScreen() {
             const saved = result.operatingHours.find((hour) => hour.dayOfWeek === dayOfWeek);
             return {
               dayOfWeek,
-              isOpen: saved?.isOpen ?? false,
-              openingTime: saved?.openingTime?.slice(0, 5) ?? null,
-              closingTime: saved?.closingTime?.slice(0, 5) ?? null,
+              // Apply the standard 09:00–21:00 schedule to days with no saved
+              // hours, while preserving any hours the restaurant owner changed.
+              isOpen: saved?.isOpen ?? true,
+              openingTime: saved
+                ? saved.openingTime?.slice(0, 5) ?? null
+                : "09:00",
+              closingTime: saved
+                ? saved.closingTime?.slice(0, 5) ?? null
+                : "21:00",
             };
           }),
         });
@@ -231,8 +302,41 @@ export default function RestaurantApplicationEditScreen() {
     setForm((current) => ({ ...current, [key]: value }));
   };
 
+  const handleContinue = async () => {
+    if (!token || !application || saving || submitting) return;
+    if (currentStep === 3 && !hasStreetOrBuildingNumber(form.physicalAddress)) {
+      setError("Enter a street or building number in the full address before continuing.");
+      return;
+    }
+
+    try {
+      setSaving(true);
+      setError("");
+      await saveRestaurantApplicationDraft(
+        application.restaurantApplicationId,
+        buildDraftPayload(form),
+        token,
+      );
+      setCurrentStep((step) => Math.min(8, step + 1));
+    } catch (requestError: any) {
+      logAppError("Auto-saving restaurant application before continuing", requestError);
+      showError(getUserFacingError(requestError, {
+        title: "We couldn't save this section",
+        message: "Your changes have not been saved, so we kept you on this section. Please try again.",
+        actionLabel: "Try again",
+      }));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleSave = async () => {
     if (!token || !application) return;
+    if (!hasStreetOrBuildingNumber(form.physicalAddress)) {
+      setError("Enter a street or building number in the full address before saving your application.");
+      setCurrentStep(3);
+      return;
+    }
 
     const preparationTime = form.averagePreparationTimeMinutes.trim()
       ? Number(form.averagePreparationTimeMinutes)
@@ -251,35 +355,7 @@ export default function RestaurantApplicationEditScreen() {
       return;
     }
 
-    const payload: SaveRestaurantApplicationDraft = {
-      tradingName: form.tradingName,
-      registeredBusinessName: form.registeredBusinessName,
-      cipcRegistrationNumber: form.cipcRegistrationNumber,
-      restaurantCategory: form.restaurantCategory,
-      physicalAddress: form.physicalAddress,
-      city: form.city,
-      restaurantContactNumber: form.restaurantContactNumber,
-      businessEmail: form.businessEmail,
-      websiteOrSocialMediaUrl: form.websiteOrSocialMediaUrl.trim() || null,
-      representativeFullName: form.representativeFullName,
-      representativePosition: form.representativePosition,
-      representativeMobileNumber: form.representativeMobileNumber,
-      representativeEmail: form.representativeEmail,
-      hasAuthorityToRepresent: form.hasAuthorityToRepresent,
-      offersCustomerCollection: form.offersCustomerCollection,
-      offersRestaurantDelivery: form.offersRestaurantDelivery,
-      offersGrubnBiteDelivery: form.offersGrubnBiteDelivery,
-      averagePreparationTimeMinutes: preparationTime,
-      maximumDeliveryDistanceKm: deliveryDistance,
-      deliveryInstructions: form.deliveryInstructions,
-      commissionOfferAccepted: form.commissionOfferAccepted,
-      operatingHours: form.operatingHours.map((hour) => ({
-        ...hour,
-        dayOfWeek: dayOfWeekToNumber[hour.dayOfWeek],
-        openingTime: normalizeTimeOnly(hour.openingTime),
-        closingTime: normalizeTimeOnly(hour.closingTime),
-      })),
-    };
+    const payload = buildDraftPayload(form);
 
     try {
       setSaving(true);
@@ -300,6 +376,11 @@ export default function RestaurantApplicationEditScreen() {
 
   const handleSubmit = async () => {
     if (!token || !application) return;
+    if (!hasStreetOrBuildingNumber(form.physicalAddress)) {
+      setError("Enter a street or building number in the full address before submitting your application.");
+      setCurrentStep(3);
+      return;
+    }
 
     const preparationTime = form.averagePreparationTimeMinutes.trim()
       ? Number(form.averagePreparationTimeMinutes)
@@ -308,35 +389,7 @@ export default function RestaurantApplicationEditScreen() {
       ? Number(form.maximumDeliveryDistanceKm)
       : null;
 
-    const payload: SaveRestaurantApplicationDraft = {
-      tradingName: form.tradingName,
-      registeredBusinessName: form.registeredBusinessName,
-      cipcRegistrationNumber: form.cipcRegistrationNumber,
-      restaurantCategory: form.restaurantCategory,
-      physicalAddress: form.physicalAddress,
-      city: form.city,
-      restaurantContactNumber: form.restaurantContactNumber,
-      businessEmail: form.businessEmail,
-      websiteOrSocialMediaUrl: form.websiteOrSocialMediaUrl.trim() || null,
-      representativeFullName: form.representativeFullName,
-      representativePosition: form.representativePosition,
-      representativeMobileNumber: form.representativeMobileNumber,
-      representativeEmail: form.representativeEmail,
-      hasAuthorityToRepresent: form.hasAuthorityToRepresent,
-      offersCustomerCollection: form.offersCustomerCollection,
-      offersRestaurantDelivery: form.offersRestaurantDelivery,
-      offersGrubnBiteDelivery: form.offersGrubnBiteDelivery,
-      averagePreparationTimeMinutes: preparationTime,
-      maximumDeliveryDistanceKm: deliveryDistance,
-      deliveryInstructions: form.deliveryInstructions,
-      commissionOfferAccepted: form.commissionOfferAccepted,
-      operatingHours: form.operatingHours.map((hour) => ({
-        ...hour,
-        dayOfWeek: dayOfWeekToNumber[hour.dayOfWeek],
-        openingTime: normalizeTimeOnly(hour.openingTime),
-        closingTime: normalizeTimeOnly(hour.closingTime),
-      })),
-    };
+    const payload = buildDraftPayload(form);
 
     try {
       setSubmitting(true);
@@ -406,14 +459,25 @@ export default function RestaurantApplicationEditScreen() {
             <Pressable onPress={() => router.replace("/restaurant-profile")}>
               <Text style={styles.backText}>‹  Applications</Text>
             </Pressable>
-            <Pressable onPress={() => void handleCancel()} accessibilityRole="button">
-              <Text style={styles.cancelText}>Cancel</Text>
-            </Pressable>
+            {(application?.status === "Draft" || application?.status === "DocumentsRequired") ? (
+              <Pressable onPress={() => void handleCancel()} accessibilityRole="button">
+                <Text style={styles.cancelText}>Cancel</Text>
+              </Pressable>
+            ) : (
+              <Pressable
+                style={styles.headerLoginButton}
+                onPress={() => void handleCancel()}
+                accessibilityRole="button"
+                accessibilityLabel="Log out and return to login"
+              >
+                <Text style={styles.headerLoginButtonText}>Back to login</Text>
+              </Pressable>
+            )}
           </View>
           <Text style={styles.title}>Restaurant application</Text>
           <Text style={styles.status}>Status: {application?.status ?? "Unknown"}</Text>
-          <Text style={styles.stepProgress}>Step {currentStep + 1} of 8 · {applicationStepTitles[currentStep]}</Text>
-          <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${((currentStep + 1) / 8) * 100}%` }]} /></View>
+          <Text style={styles.stepProgress}>Step {currentStep + 1} of 9 · {applicationStepTitles[currentStep]}</Text>
+          <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${((currentStep + 1) / 9) * 100}%` }]} /></View>
           <Text style={styles.helper}>
             Complete what you can. All fields and documents are optional.
           </Text>
@@ -441,31 +505,94 @@ export default function RestaurantApplicationEditScreen() {
 
         {currentStep === 1 && (
           <View>
-            <Text style={styles.sectionTitle}>Contact information</Text>
-                    <Field label="Business contact number" value={form.restaurantContactNumber} onChangeText={(value) => update("restaurantContactNumber", value)} keyboardType="phone-pad" />
-                    <Field label="Business email" value={form.businessEmail} onChangeText={(value) => update("businessEmail", value)} keyboardType="email-address" />
-                    <Text style={styles.label}>Authorised representative</Text>
-                    <Field label="Full name" value={form.representativeFullName} onChangeText={(value) => update("representativeFullName", value)} />
-                    <Field label="Position in business" value={form.representativePosition} onChangeText={(value) => update("representativePosition", value)} />
-                    <Field label="Mobile number" value={form.representativeMobileNumber} onChangeText={(value) => update("representativeMobileNumber", value)} keyboardType="phone-pad" />
-                    <Field label="Email address" value={form.representativeEmail} onChangeText={(value) => update("representativeEmail", value)} keyboardType="email-address" />
-                    <Choice label="I am authorised to represent this business" value={form.hasAuthorityToRepresent} onChange={(value) => update("hasAuthorityToRepresent", value)} />
-                    
-                    
+            <Text style={styles.sectionTitle}>Business contact</Text>
+            <Text style={styles.helper}>
+              These are the main contact details customers and GrubnBite can use to reach the restaurant.
+            </Text>
+            <Field label="Business telephone number" value={form.restaurantContactNumber} onChangeText={(value) => update("restaurantContactNumber", value)} keyboardType="phone-pad" />
+            <Field label="Business email" value={form.businessEmail} onChangeText={(value) => update("businessEmail", value)} keyboardType="email-address" />
           </View>
         )}
 
         {currentStep === 2 && (
           <View>
-            <Text style={styles.sectionTitle}>Restaurant address & location</Text>
-                    <Field label="Physical address" value={form.physicalAddress} onChangeText={(value) => update("physicalAddress", value)} />
-                    <Field label="City" value={form.city} onChangeText={(value) => update("city", value)} />
-                    
-                    
+            <Text style={styles.sectionTitle}>Authorised representative</Text>
+            <Text style={styles.helper}>
+              Your name, mobile number and email are pre-filled from your restaurant account where available. You can edit them here. These are the authorised representative's details, separate from the restaurant's business contact information.
+            </Text>
+            <Field label="Full name" value={form.representativeFullName} onChangeText={(value) => update("representativeFullName", value)} />
+            <Field label="Position in business" value={form.representativePosition} onChangeText={(value) => update("representativePosition", value)} />
+            <Field label="Mobile number" value={form.representativeMobileNumber} onChangeText={(value) => update("representativeMobileNumber", value)} keyboardType="phone-pad" />
+            <Field label="Email address" value={form.representativeEmail} onChangeText={(value) => update("representativeEmail", value)} keyboardType="email-address" />
+            <Choice label="I am authorised to represent this business" value={form.hasAuthorityToRepresent} onChange={(value) => update("hasAuthorityToRepresent", value)} />
           </View>
         )}
 
         {currentStep === 3 && (
+          <View>
+            <Text style={styles.sectionTitle}>Restaurant address & location</Text>
+            <AddressAutocomplete
+              address={form.physicalAddress}
+              onAddressChange={(physicalAddress) => {
+                const parts = physicalAddress.split(",").map((part) => part.trim()).filter(Boolean);
+                const locationParts = parts.slice(1).filter((part) => part.toLowerCase() !== "south africa");
+                const city = locationParts.length >= 2
+                  ? locationParts[locationParts.length - 1]
+                  : locationParts[0] ?? "";
+                setForm((current) => ({ ...current, physicalAddress, city, latitude: null, longitude: null }));
+              }}
+              onSelect={({ address, city, latitude, longitude }) => {
+                setForm((current) => ({
+                  ...current,
+                  physicalAddress: address,
+                  city,
+                  latitude,
+                  longitude,
+                }));
+                // Reveal the map automatically so the selected location is visible.
+                setShowLocationMap(true);
+              }}
+            />
+            <Pressable
+              onPress={() => setShowLocationMap((visible) => !visible)}
+              accessibilityRole="button"
+              style={styles.mapToggle}
+            >
+              <Text style={styles.mapToggleText}>
+                {showLocationMap ? "Hide map" : "Verify location on map (optional)"}
+              </Text>
+            </Pressable>
+            {showLocationMap ? (
+              <>
+                <Text style={styles.mapHelper}>
+                  Your selected address is shown on the map. You can adjust the pin if needed.
+                </Text>
+                <LocationPicker
+                  latitude={form.latitude}
+                  longitude={form.longitude}
+                  onLocationChange={(latitude, longitude) =>
+                    setForm((current) => ({ ...current, latitude, longitude }))
+                  }
+                />
+              </>
+            ) : null}
+            <Text style={styles.coordinateText}>
+              {form.latitude !== null && form.longitude !== null
+                ? `Selected location: ${form.latitude.toFixed(6)}, ${form.longitude.toFixed(6)}`
+                : "No map location selected. You can leave this blank."}
+            </Text>
+            {form.latitude !== null && form.longitude !== null ? (
+              <Pressable
+                onPress={() => setForm((current) => ({ ...current, latitude: null, longitude: null }))}
+                accessibilityRole="button"
+              >
+                <Text style={styles.clearLocationText}>Clear selected location</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        )}
+
+        {currentStep === 4 && (
           <View>
             <Text style={styles.sectionTitle}>Banking details</Text>
                     <Text style={styles.helper}>
@@ -557,7 +684,7 @@ export default function RestaurantApplicationEditScreen() {
           </View>
         )}
 
-        {currentStep === 4 && (
+        {currentStep === 5 && (
           <View>
             <Text style={styles.sectionTitle}>Business documents</Text>
                     <Text style={styles.helper}>
@@ -702,7 +829,7 @@ export default function RestaurantApplicationEditScreen() {
           </View>
         )}
 
-        {currentStep === 5 && (
+        {currentStep === 6 && (
           <View>
             <Text style={styles.sectionTitle}>Operating hours</Text>
                     <Text style={styles.helper}>
@@ -764,7 +891,7 @@ export default function RestaurantApplicationEditScreen() {
           </View>
         )}
 
-        {currentStep === 6 && (
+        {currentStep === 7 && (
           <View>
             <Text style={styles.sectionTitle}>Delivery & preparation</Text>
                     <Toggle label="Customer collection" value={form.offersCustomerCollection} onChange={(value) => update("offersCustomerCollection", value)} />
@@ -778,7 +905,7 @@ export default function RestaurantApplicationEditScreen() {
           </View>
         )}
 
-        {currentStep === 7 && (
+        {currentStep === 8 && (
           <View>
             <Text style={styles.sectionTitle}>Declaration & agreement</Text>
                     <View style={styles.commissionCard}>
@@ -824,12 +951,15 @@ export default function RestaurantApplicationEditScreen() {
               >
                 <Text style={styles.secondaryStepText}>Previous</Text>
               </Pressable>
-              {currentStep < 7 ? (
+              {currentStep < 8 ? (
                 <Pressable
-                  style={styles.nextStepButton}
-                  onPress={() => setCurrentStep((step) => Math.min(7, step + 1))}
+                  style={[styles.nextStepButton, saving && styles.disabled]}
+                  disabled={saving || submitting}
+                  onPress={() => void handleContinue()}
                 >
-                  <Text style={styles.saveText}>Continue</Text>
+                  {saving
+                    ? <ActivityIndicator color="#FFFFFF" />
+                    : <Text style={styles.saveText}>Save & continue</Text>}
                 </Pressable>
               ) : (
                 <View style={styles.finalStepActions}>
@@ -848,10 +978,22 @@ export default function RestaurantApplicationEditScreen() {
                 </View>
               )}
             </View>
-            <Text style={styles.helper}>You can move between steps at any time. Your entries remain on this form until you save your draft or submit.</Text>
+            <Text style={styles.helper}>Your changes are saved automatically when you continue to the next section. You can leave and return to this draft later.</Text>
           </>
         ) : (
-          <Text style={styles.helper}>This application has been submitted and is read-only while it is under review.</Text>
+          <View style={styles.readOnlyActions}>
+            <Text style={styles.helper}>
+              Your application has been submitted and is awaiting review. You can leave this page at any time. Your submission will remain saved, and leaving will not cancel your application.
+            </Text>
+            <Pressable
+              style={styles.nextStepButton}
+              onPress={() => void handleCancel()}
+              accessibilityRole="button"
+              accessibilityLabel="Log out and return to login"
+            >
+              <Text style={styles.saveText}>Back to login</Text>
+            </Pressable>
+          </View>
         )}
       </ScrollView>
     </View>
@@ -924,6 +1066,8 @@ const styles = StyleSheet.create({
   content: { width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 20, paddingTop: 24, paddingBottom: 50 },
   pageHeader: { backgroundColor: "#FFFFFF", paddingBottom: 18 },
   headerTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
+  headerLoginButton: { minHeight: 42, paddingHorizontal: 16, backgroundColor: "#0F766E", borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  headerLoginButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
   backText: { color: "#C2410C", fontSize: 14, fontWeight: "700" },
   cancelText: { color: "#B91C1C", fontSize: 14, fontWeight: "700", paddingVertical: 8, paddingHorizontal: 4 },
   title: { color: "#071B2C", fontSize: 25, fontWeight: "800" },
@@ -932,6 +1076,7 @@ const styles = StyleSheet.create({
   progressTrack: { height: 5, backgroundColor: "#E2E8F0", borderRadius: 5, overflow: "hidden", marginTop: 8 },
   progressFill: { height: 5, backgroundColor: "#F97316", borderRadius: 5 },
   stepNavigation: { marginTop: 20, gap: 10 },
+  readOnlyActions: { marginTop: 16, gap: 10 },
   secondaryStepButton: { minHeight: 48, borderWidth: 1, borderColor: "#CBD5E1", backgroundColor: "#FFFFFF", borderRadius: 10, alignItems: "center", justifyContent: "center" },
   secondaryStepText: { color: "#334155", fontSize: 15, fontWeight: "800" },
   nextStepButton: { minHeight: 50, backgroundColor: "#0F766E", borderRadius: 10, alignItems: "center", justifyContent: "center" },
@@ -979,6 +1124,11 @@ const styles = StyleSheet.create({
   notice: { color: "#9A3412", backgroundColor: "#FFF7ED", borderRadius: 9, padding: 12, marginBottom: 12, lineHeight: 19 },
   error: { color: "#B91C1C", backgroundColor: "#FEE2E2", borderRadius: 9, padding: 12, marginBottom: 14 },
   helper: { color: "#64748B", fontSize: 12, lineHeight: 18, marginTop: 18 },
+  mapHelper: { color: "#64748B", fontSize: 12, lineHeight: 18, marginBottom: 10 },
+  mapToggle: { minHeight: 44, borderWidth: 1, borderColor: "#CBD5E1", borderRadius: 9, alignItems: "center", justifyContent: "center", marginTop: 4, marginBottom: 10, paddingHorizontal: 12 },
+  mapToggleText: { color: "#C2410C", fontSize: 13, fontWeight: "700" },
+  coordinateText: { color: "#64748B", fontSize: 11, marginTop: 8 },
+  clearLocationText: { color: "#C2410C", fontSize: 12, fontWeight: "700", marginTop: 8, marginBottom: 6 },
   saveButton: { minHeight: 50, backgroundColor: "#F97316", borderRadius: 10, alignItems: "center", justifyContent: "center", marginTop: 18 },
   submitButton: { minHeight: 50, backgroundColor: "#0F766E", borderRadius: 10, alignItems: "center", justifyContent: "center", marginTop: 12 },
   saveText: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },

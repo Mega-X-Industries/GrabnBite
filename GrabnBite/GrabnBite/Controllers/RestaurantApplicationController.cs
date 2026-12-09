@@ -127,12 +127,68 @@ namespace GrabnBite.Controllers
 
             var application = await _context.RestaurantApplications
                 .AsNoTracking()
-                .Include(item => item.OperatingHours)
-                .Include(item => item.Documents)
-                .Include(item => item.BankingDetails)
-                .FirstOrDefaultAsync(
-                    item => item.RestaurantApplicationId == id && item.UserId == userId,
-                    cancellationToken);
+                .Where(item => item.RestaurantApplicationId == id && item.UserId == userId)
+                .Select(item => new
+                {
+                    item.RestaurantApplicationId,
+                    item.ApplicationReference,
+                    item.Status,
+                    item.TradingName,
+                    item.RegisteredBusinessName,
+                    item.CipcRegistrationNumber,
+                    item.RestaurantCategory,
+                    item.PhysicalAddress,
+                    item.City,
+                    item.Latitude,
+                    item.Longitude,
+                    item.RestaurantContactNumber,
+                    item.BusinessEmail,
+                    item.WebsiteOrSocialMediaUrl,
+                    item.RepresentativeFullName,
+                    item.RepresentativePosition,
+                    item.RepresentativeMobileNumber,
+                    item.RepresentativeEmail,
+                    item.HasAuthorityToRepresent,
+                    item.OffersCustomerCollection,
+                    item.OffersRestaurantDelivery,
+                    item.OffersGrubnBiteDelivery,
+                    item.AveragePreparationTimeMinutes,
+                    item.MaximumDeliveryDistanceKm,
+                    item.DeliveryInstructions,
+                    item.CommissionOfferAccepted,
+                    item.SubmittedAt,
+                    item.DocumentsRequestedMessage,
+                    item.RejectionReason,
+                    item.AdminComments,
+                    item.CreatedAt,
+                    item.UpdatedAt,
+                    operatingHours = item.OperatingHours
+                        .OrderBy(hour => hour.DayOfWeek)
+                        .Select(hour => new
+                        {
+                            hour.DayOfWeek,
+                            hour.IsOpen,
+                            hour.OpeningTime,
+                            hour.ClosingTime
+                        })
+                        .ToList(),
+                    documents = item.Documents.Select(document => new
+                    {
+                        document.RestaurantDocumentId,
+                        document.DocumentType,
+                        document.DocumentDescription,
+                        document.OriginalFileName,
+                        document.ContentType,
+                        document.FileSize,
+                        document.VerificationStatus,
+                        document.AdminComment,
+                        document.UploadedAt
+                    }).ToList(),
+                    accountNumberEncrypted = item.BankingDetails == null
+                        ? null
+                        : item.BankingDetails.AccountNumberEncrypted
+                })
+                .FirstOrDefaultAsync(cancellationToken);
 
             if (application == null)
             {
@@ -150,6 +206,8 @@ namespace GrabnBite.Controllers
                 application.RestaurantCategory,
                 application.PhysicalAddress,
                 application.City,
+                application.Latitude,
+                application.Longitude,
                 application.RestaurantContactNumber,
                 application.BusinessEmail,
                 application.WebsiteOrSocialMediaUrl,
@@ -171,20 +229,14 @@ namespace GrabnBite.Controllers
                 application.AdminComments,
                 application.CreatedAt,
                 application.UpdatedAt,
-                operatingHours = application.OperatingHours
-                    .OrderBy(hour => hour.DayOfWeek)
-                    .Select(hour => new
-                    {
-                        dayOfWeek = hour.DayOfWeek.ToString(),
-                        hour.IsOpen,
-                        openingTime = hour.OpeningTime.HasValue
-                            ? hour.OpeningTime.Value.ToString("HH:mm")
-                            : null,
-                        closingTime = hour.ClosingTime.HasValue
-                            ? hour.ClosingTime.Value.ToString("HH:mm")
-                            : null
-                    }),
-                documents = application.Documents.Select(document => new
+                operatingHours = application.operatingHours.Select(hour => new
+                {
+                    dayOfWeek = hour.DayOfWeek.ToString(),
+                    hour.IsOpen,
+                    openingTime = hour.OpeningTime?.ToString("HH:mm"),
+                    closingTime = hour.ClosingTime?.ToString("HH:mm")
+                }),
+                documents = application.documents.Select(document => new
                 {
                     document.RestaurantDocumentId,
                     documentType = document.DocumentType.ToString(),
@@ -196,8 +248,8 @@ namespace GrabnBite.Controllers
                     document.AdminComment,
                     document.UploadedAt
                 }),
-                bankingDetailsProvided = application.BankingDetails != null &&
-                    !string.IsNullOrWhiteSpace(application.BankingDetails.AccountNumberEncrypted)
+                bankingDetailsProvided = !string.IsNullOrWhiteSpace(
+                    application.accountNumberEncrypted)
             });
         }
 
@@ -575,6 +627,21 @@ namespace GrabnBite.Controllers
                     "Preparation time must be between 1 and 600 minutes when provided.");
             }
 
+            if (request.Latitude is < -90 or > 90)
+            {
+                ModelState.AddModelError(nameof(request.Latitude), "Latitude must be between -90 and 90.");
+            }
+
+            if (request.Longitude is < -180 or > 180)
+            {
+                ModelState.AddModelError(nameof(request.Longitude), "Longitude must be between -180 and 180.");
+            }
+
+            if (request.Latitude.HasValue != request.Longitude.HasValue)
+            {
+                ModelState.AddModelError(nameof(request.Latitude), "Select both map coordinates or leave both blank.");
+            }
+
             if (request.MaximumDeliveryDistanceKm is < 0 or > 500)
             {
                 ModelState.AddModelError(
@@ -604,6 +671,8 @@ namespace GrabnBite.Controllers
             application.RestaurantCategory = request.RestaurantCategory?.Trim();
             application.PhysicalAddress = request.PhysicalAddress?.Trim();
             application.City = request.City?.Trim();
+            application.Latitude = request.Latitude;
+            application.Longitude = request.Longitude;
             application.RestaurantContactNumber = request.RestaurantContactNumber?.Trim();
             application.BusinessEmail = request.BusinessEmail?.Trim();
             application.WebsiteOrSocialMediaUrl = request.WebsiteOrSocialMediaUrl?.Trim();
@@ -771,6 +840,9 @@ namespace GrabnBite.Controllers
 
         [StringLength(100)]
         public string? City { get; set; }
+
+        public double? Latitude { get; set; }
+        public double? Longitude { get; set; }
 
         [StringLength(30)]
         public string? RestaurantContactNumber { get; set; }

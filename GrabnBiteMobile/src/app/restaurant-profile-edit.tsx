@@ -6,6 +6,7 @@ import {
   Alert,
   Image,
   Pressable,
+  Platform,
   ScrollView,
   StyleSheet,
   Switch,
@@ -24,8 +25,12 @@ import {
   uploadRestaurantImage,
 } from "../services/restaurantService";
 import { Restaurant } from "../types/restaurant";
+import { AppThemeColors, useThemePreference } from "../context/ThemeContext";
+import AddressAutocomplete from "../components/AddressAutocomplete";
 
 export default function RestaurantProfileEditScreen() {
+  const { theme } = useThemePreference();
+  const colors = AppThemeColors[theme];
   const { user, token, loading: authLoading } = useAuth();
   const { showError } = useErrorFeedback();
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
@@ -37,6 +42,7 @@ export default function RestaurantProfileEditScreen() {
   const [imageUrl, setImageUrl] = useState("");
   const [latitude, setLatitude] = useState("");
   const [longitude, setLongitude] = useState("");
+  const [locationNeedsSelection, setLocationNeedsSelection] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -55,6 +61,7 @@ export default function RestaurantProfileEditScreen() {
       setPhoneNumber(data.phoneNumber ?? "");
       setEmail(data.email ?? "");
       setAddress(data.address ?? "");
+      setLocationNeedsSelection(!data.latitude || !data.longitude || Number(data.latitude) === 0 || Number(data.longitude) === 0);
       setImageUrl(data.imageUrl ?? "");
       setLatitude(
         data.latitude === null || data.latitude === undefined
@@ -94,7 +101,9 @@ export default function RestaurantProfileEditScreen() {
     if (!token || !restaurant) return;
 
     try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      const permission = Platform.OS === "web"
+        ? { granted: true }
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
         showError({
           title: "Photo access is needed",
@@ -113,6 +122,16 @@ export default function RestaurantProfileEditScreen() {
       if (result.canceled || result.assets.length === 0) return;
 
       const asset = result.assets[0];
+      if (asset.fileSize && asset.fileSize > 5 * 1024 * 1024) {
+        setImageUploadError("The image must be 5 MB or smaller.");
+        setImageUploadMessage("");
+        return;
+      }
+      if (asset.mimeType && !["image/jpeg", "image/png", "image/webp"].includes(asset.mimeType)) {
+        setImageUploadError("Please choose a JPEG, PNG or WebP image.");
+        setImageUploadMessage("");
+        return;
+      }
       setImageUploadMessage("");
       setImageUploadError("");
       setUploadingImage(true);
@@ -130,6 +149,8 @@ export default function RestaurantProfileEditScreen() {
       setImageUploadMessage("Restaurant cover image uploaded successfully.");
     } catch (imageError) {
       logAppError("Selecting or uploading restaurant cover image", imageError);
+      setImageUploadError("We could not upload that image. Please try again.");
+      setImageUploadMessage("");
       showError(getUserFacingError(imageError, {
         title: "We couldn't update your cover image",
         message: "Your current cover image has not been changed. Please check photo access and try again.",
@@ -140,6 +161,31 @@ export default function RestaurantProfileEditScreen() {
     }
   }
 
+  async function handleDroppedImage(event: any) {
+    event.preventDefault();
+    const file = event.dataTransfer?.files?.[0];
+    if (!file || !token || !restaurant) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setImageUploadError("Please choose a JPEG, PNG or WebP image."); setImageUploadMessage(""); return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setImageUploadError("The image must be 5 MB or smaller."); setImageUploadMessage(""); return;
+    }
+    let uri = "";
+    try {
+      setImageUploadError(""); setImageUploadMessage(""); setUploadingImage(true);
+      uri = URL.createObjectURL(file);
+      const updated = await uploadRestaurantImage(restaurant.restaurantId, { uri, name: file.name, type: file.type }, token);
+      setRestaurant(updated); setImageUrl(updated.imageUrl ?? "");
+      setImageUploadMessage("Restaurant cover image uploaded successfully.");
+    } catch (uploadError) {
+      logAppError("Dropping restaurant cover image", uploadError);
+      setImageUploadError("We could not upload that image. Please try again.");
+    } finally {
+      if (uri) URL.revokeObjectURL(uri);
+      setUploadingImage(false);
+    }
+  }
   async function removeRestaurantImage() {
     if (!token || !restaurant || !imageUrl) return;
 
@@ -189,6 +235,11 @@ export default function RestaurantProfileEditScreen() {
         "Missing information",
         "Name, phone number, email and address are required.",
       );
+      return;
+    }
+
+    if (locationNeedsSelection) {
+      Alert.alert("Confirm restaurant location", "Please choose a matching address suggestion so the address and map location stay accurate.");
       return;
     }
 
@@ -256,7 +307,7 @@ export default function RestaurantProfileEditScreen() {
   if (authLoading || loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#F97316" />
+        <ActivityIndicator size="large" color={colors.accent} />
         <Text style={styles.muted}>Loading profile...</Text>
       </View>
     );
@@ -276,16 +327,17 @@ export default function RestaurantProfileEditScreen() {
   }
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()}>
-          <Text style={styles.back}>‹ Back</Text>
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <View style={[styles.header, { backgroundColor: colors.header }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={[styles.backButton, { backgroundColor: colors.accentSoft }]}>
+          <Text style={[styles.backText, { color: colors.accent }]}>‹</Text>
         </Pressable>
-        <Text style={styles.heading}>Edit restaurant profile</Text>
+        <Text style={[styles.heading, { color: colors.accent }]}>Edit Restaurant Profile</Text>
       </View>
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
         <Field label="Restaurant name *" value={name} onChangeText={setName} />
         <Field
@@ -306,14 +358,18 @@ export default function RestaurantProfileEditScreen() {
           onChangeText={setEmail}
           keyboardType="email-address"
         />
-        <Field
-          label="Address *"
-          value={address}
-          onChangeText={setAddress}
-          multiline
+        <AddressAutocomplete
+          address={address}
+          onAddressChange={(value) => { setAddress(value); setLocationNeedsSelection(true); }}
+          onSelect={({ address: selectedAddress, latitude: selectedLatitude, longitude: selectedLongitude }) => {
+            setAddress(selectedAddress);
+            setLatitude(String(selectedLatitude));
+            setLongitude(String(selectedLongitude));
+            setLocationNeedsSelection(false);
+          }}
         />
-        <View style={styles.imageSection}>
-          <Text style={styles.label}>Restaurant cover image</Text>
+        <View style={[styles.imageSection, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]} {...(Platform.OS === "web" ? ({ onDragOver: (event: any) => event.preventDefault(), onDrop: handleDroppedImage } as any) : {})}>
+          <Text style={[styles.label, { color: colors.text }]}>Restaurant cover image</Text>
           {imageUrl ? (
             <Image
               source={{ uri: imageUrl }}
@@ -357,34 +413,15 @@ export default function RestaurantProfileEditScreen() {
           {imageUploadError ? (
             <Text style={styles.imageError}>{imageUploadError}</Text>
           ) : null}
-          <Text style={styles.helper}>
-            Displayed to customers as your restaurant cover image. JPEG, PNG or WebP; maximum file size: 5 MB.
-          </Text>
         </View>
-        <Field
-          label="Latitude"
-          value={latitude}
-          onChangeText={setLatitude}
-          keyboardType="numeric"
-        />
-        <Field
-          label="Longitude"
-          value={longitude}
-          onChangeText={setLongitude}
-          keyboardType="numeric"
-        />
-        <View style={styles.openRow}>
+        <View style={[styles.openRow, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.label}>Accepting orders (open)</Text>
-            <Text style={styles.helper}>
-              This changes the restaurant&apos;s open/closed status, not its
-              approval.
-            </Text>
+            <Text style={[styles.label, { color: colors.text }]}>Accepting orders (open)</Text>
           </View>
           <Switch value={isOpen} onValueChange={setIsOpen} />
         </View>
-        <View style={styles.notice}>
-          <Text style={styles.noticeText}>
+        <View style={[styles.notice, { backgroundColor: colors.accentSoft, borderColor: colors.border }]}>
+          <Text style={[styles.noticeText, { color: colors.textSecondary }]}>
             {restaurant.isApproved
               ? "Your restaurant is approved."
               : "Your restaurant is awaiting administrator approval. Editing details does not approve it."}
@@ -443,24 +480,21 @@ function Field({
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#F8FAFC" },
-  header: {
-    backgroundColor: "#071B2C",
-    paddingHorizontal: 22,
-    paddingTop: 54,
-    paddingBottom: 24,
-  },
-  back: { color: "#FDBA74", fontWeight: "700", marginBottom: 16 },
-  heading: { color: "#FFFFFF", fontSize: 24, fontWeight: "800" },
+  screen: { flex: 1 },
+  header: { paddingTop: 24, paddingBottom: 24, paddingHorizontal: 20, flexDirection: "row", alignItems: "center" },
+  backButton: { width: 42, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center", marginRight: 12 },
+  backText: { fontSize: 34, lineHeight: 38, marginTop: -4, fontWeight: "600" },
+  heading: { flex: 1, fontSize: 25, fontWeight: "800" },
   content: {
     width: "100%",
     maxWidth: 760,
     alignSelf: "center",
-    padding: 20,
+    paddingHorizontal: 20,
+    paddingTop: 0,
     paddingBottom: 50,
   },
   field: { marginBottom: 15 },
-  label: { color: "#071B2C", fontSize: 14, fontWeight: "700", marginBottom: 7 },
+  label: { color: "#102A43", fontSize: 14, fontWeight: "700", marginBottom: 7 },
   input: {
     minHeight: 48,
     borderWidth: 1,
@@ -468,7 +502,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: "#FFFFFF",
     paddingHorizontal: 14,
-    color: "#071B2C",
+    color: "#102A43",
     fontSize: 15,
   },
   multiline: { minHeight: 86, paddingTop: 12 },
@@ -481,7 +515,9 @@ const styles = StyleSheet.create({
   },
   imageSection: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#E1E8EF",
+    borderRadius: 14,
     padding: 15,
     marginBottom: 16,
   },
@@ -506,7 +542,9 @@ const styles = StyleSheet.create({
   imageError: { color: "#B91C1C", fontSize: 13, lineHeight: 18, marginTop: 8 },
   openRow: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#E1E8EF",
+    borderRadius: 14,
     padding: 15,
     flexDirection: "row",
     alignItems: "center",
