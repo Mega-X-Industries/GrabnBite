@@ -496,6 +496,7 @@ namespace GrabnBite.Controllers
             Require(!string.IsNullOrWhiteSpace(application.ApplyingAs), "Applying as");
             Require(!string.IsNullOrWhiteSpace(application.VehicleType), "Vehicle type");
             Require(!string.IsNullOrWhiteSpace(application.VehicleOwner), "Vehicle owner");
+            Require(application.VehicleOwnedByApplicant.HasValue, "Vehicle ownership confirmation");
             Require(!string.IsNullOrWhiteSpace(application.EmergencyContactName), "Emergency contact");
             Require(!string.IsNullOrWhiteSpace(application.EmergencyContactNumber), "Emergency contact number");
             Require(!string.IsNullOrWhiteSpace(application.AccountHolderName), "Bank account holder");
@@ -534,8 +535,16 @@ namespace GrabnBite.Controllers
             RequireDocument("ProfilePhotograph", "Recent profile photograph");
             RequireDocument("BankConfirmation", "Bank confirmation letter or statement");
 
+            if (application.VehicleOwnedByApplicant == false)
+                RequireDocument("ThirdPartyVehiclePermission", "Permission to use the vehicle");
+
             var isBicycle = application.PartnerType?.Contains("bicycle", StringComparison.OrdinalIgnoreCase) == true;
-            if (!isBicycle)
+            if (isBicycle)
+            {
+                Require(application.HasHelmet, "Helmet for bicycle courier");
+                Require(application.HasReflectiveEquipment, "Reflective safety equipment for bicycle courier");
+            }
+            else
             {
                 Require(!string.IsNullOrWhiteSpace(application.VehicleMake), "Vehicle make");
                 Require(!string.IsNullOrWhiteSpace(application.VehicleModel), "Vehicle model");
@@ -550,8 +559,6 @@ namespace GrabnBite.Controllers
                     RequireDocument("ProfessionalDrivingPermit", "Professional driving permit");
                 if (application.RequiresRoadworthiness)
                     RequireDocument("RoadworthinessCertificate", "Roadworthiness documentation");
-                if (application.VehicleOwnedByApplicant == false)
-                    RequireDocument("ThirdPartyVehiclePermission", "Permission to use the vehicle");
             }
 
             if (!string.Equals(application.ApplyingAs, "Individual", StringComparison.OrdinalIgnoreCase))
