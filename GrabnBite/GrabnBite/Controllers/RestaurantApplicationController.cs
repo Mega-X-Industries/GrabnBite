@@ -624,7 +624,7 @@ namespace GrabnBite.Controllers
             {
                 ModelState.AddModelError(
                     nameof(request.AveragePreparationTimeMinutes),
-                    "Preparation time must be between 1 and 600 minutes.");
+                    "Preparation time must be between 1 and 600 minutes when provided.");
             }
 
             if (request.Latitude is < -90 or > 90)
@@ -646,54 +646,18 @@ namespace GrabnBite.Controllers
             {
                 ModelState.AddModelError(
                     nameof(request.MaximumDeliveryDistanceKm),
-                    "Delivery distance must be between 0 and 500 km.");
+                    "Delivery distance must be between 0 and 500 km when provided.");
             }
 
-            var operatingHours = request.OperatingHours
-                ?? new List<RestaurantOperatingHourDraftRequest>();
-
-            if (request.OperatingHours == null || operatingHours.Count > 7)
+            var operatingHours = request.OperatingHours ?? new List<RestaurantOperatingHourDraftRequest>();
+            if (operatingHours.Count > 7 ||
+                operatingHours.GroupBy(hour => hour.DayOfWeek).Any(group => group.Count() > 1) ||
+                operatingHours.Any(hour => !Enum.IsDefined(hour.DayOfWeek)) ||
+                operatingHours.Any(hour => hour.IsOpen &&
+                    (!hour.OpeningTime.HasValue || !hour.ClosingTime.HasValue ||
+                     hour.OpeningTime >= hour.ClosingTime)))
             {
-                ModelState.AddModelError(
-                    nameof(request.OperatingHours),
-                    "Provide no more than seven operating-hours entries.");
-            }
-            else
-            {
-                var duplicateDays = operatingHours
-                    .GroupBy(hour => hour.DayOfWeek)
-                    .Any(group => group.Count() > 1);
-
-                if (duplicateDays)
-                {
-                    ModelState.AddModelError(
-                        nameof(request.OperatingHours),
-                        "Only one operating-hours entry is allowed per day.");
-                }
-
-                foreach (var hour in operatingHours)
-                {
-                    if (!Enum.IsDefined(hour.DayOfWeek))
-                    {
-                        ModelState.AddModelError(
-                            nameof(request.OperatingHours),
-                            "An operating-hours entry contains an invalid weekday.");
-                        continue;
-                    }
-
-                    // Drafts may be incomplete. Keep an open day even when the
-                    // applicant has not entered both times yet; validate ordering only
-                    // once both values have been supplied.
-                    if (hour.IsOpen &&
-                        hour.OpeningTime.HasValue &&
-                        hour.ClosingTime.HasValue &&
-                        hour.OpeningTime >= hour.ClosingTime)
-                    {
-                        ModelState.AddModelError(
-                            nameof(request.OperatingHours),
-                            $"Closing time must be later than opening time for {hour.DayOfWeek}.");
-                    }
-                }
+                return BadRequest("Operating hours contain invalid or duplicate entries.");
             }
 
             if (!ModelState.IsValid)
@@ -917,7 +881,7 @@ namespace GrabnBite.Controllers
 
         public bool? CommissionOfferAccepted { get; set; }
 
-        public List<RestaurantOperatingHourDraftRequest> OperatingHours { get; set; } = new();
+        public List<RestaurantOperatingHourDraftRequest>? OperatingHours { get; set; }
     }
 
     public class RestaurantOperatingHourDraftRequest

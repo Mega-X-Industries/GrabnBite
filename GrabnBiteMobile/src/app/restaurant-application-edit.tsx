@@ -400,21 +400,9 @@ export default function RestaurantApplicationEditScreen() {
       router.replace("/restaurant-profile");
     } catch (requestError: any) {
       logAppError("Submitting restaurant application", requestError);
-      let missingItemsMessage: string | null = null;
-      try {
-        const responseBody = String(requestError?.message ?? "").match(/\{[\s\S]*\}/)?.[0];
-        if (responseBody) {
-          const parsedResponse = JSON.parse(responseBody);
-          if (Array.isArray(parsedResponse.missingItems)) {
-            missingItemsMessage = `Complete these items before submitting: ${parsedResponse.missingItems.join(", ")}.`;
-          }
-        }
-      } catch {
-        // Ignore an unstructured server response and show a safe message.
-      }
       showError(getUserFacingError(requestError, {
         title: "We couldn't confirm your submission",
-        message: missingItemsMessage ?? "Your draft or submission may already have been saved. Refresh the application status before trying to submit again.",
+        message: "Your application may already have been submitted. Refresh the application status before trying again.",
         actionLabel: "Refresh application",
       }), () => {
         void getRestaurantApplication(application.restaurantApplicationId, token)
