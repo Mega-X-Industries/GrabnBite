@@ -678,7 +678,7 @@ namespace GrabnBite.Controllers
         }
 
         // POST: api/RestaurantApplication/{id}/submit
-        // Submission is only allowed after all required information is complete.
+        // Submission is allowed with optional application details; email verification remains required.
         [HttpPost("{id:int}/submit")]
         public async Task<IActionResult> SubmitApplication(
             int id,
@@ -703,8 +703,15 @@ namespace GrabnBite.Controllers
                 and not RestaurantApplicationStatus.DocumentsRequired)
                 return Conflict("This application cannot be submitted in its current status.");
 
-            // Application details, operating hours, documents and banking information are
-            // optional at submission. Reviewers can request any missing information later.
+            // Application fields, operating hours, documents and banking details are optional
+            // at submission. Account email verification remains an account-level prerequisite.
+            if (!application.User.IsEmailVerified)
+            {
+                return BadRequest(new
+                {
+                    message = "Verify your account email address before submitting your application."
+                });
+            }
 
             var now = DateTime.UtcNow;
             var previousStatus = application.Status;

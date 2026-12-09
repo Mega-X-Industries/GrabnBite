@@ -60,6 +60,17 @@ type DraftForm = {
   }[];
 };
 
+const applicationStepTitles = [
+  "Restaurant information",
+  "Contact information",
+  "Restaurant address & location",
+  "Banking details",
+  "Business documents",
+  "Operating hours",
+  "Delivery & preparation",
+  "Declaration & agreement",
+];
+
 const dayOfWeekToNumber: Record<string, number> = {
   Sunday: 0,
   Monday: 1,
@@ -113,7 +124,7 @@ const emptyForm: DraftForm = {
 
 export default function RestaurantApplicationEditScreen() {
   const { applicationId } = useLocalSearchParams<{ applicationId: string }>();
-  const { token, user, loading: authLoading } = useAuth();
+  const { token, user, loading: authLoading, logout } = useAuth();
   const { showError } = useErrorFeedback();
   const parsedApplicationId = Number(applicationId);
   const hasValidApplicationId = Number.isInteger(parsedApplicationId) && parsedApplicationId > 0;
@@ -135,6 +146,20 @@ export default function RestaurantApplicationEditScreen() {
     payoutContactEmail: "",
   });
   const [error, setError] = useState("");
+  const [currentStep, setCurrentStep] = useState(0);
+
+  const handleCancel = async () => {
+    try {
+      await logout();
+      router.replace("/login");
+    } catch (requestError) {
+      logAppError("Logging out from restaurant application", requestError);
+      showError({
+        title: "Unable to log out",
+        message: "Please try again.",
+      });
+    }
+  };
   useEffect(() => {
     if (authLoading) return;
     if (!token || user?.role !== "Restaurant") {
@@ -375,24 +400,25 @@ export default function RestaurantApplicationEditScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={styles.header}>
-        <Pressable onPress={() => router.replace("/restaurant-profile")}>
-          <Text style={styles.backText}>‹  Applications</Text>
-        </Pressable>
-        <Text style={styles.title}>Restaurant application</Text>
-        <Text style={styles.subtitle}>
-          Reference: {application?.applicationReference ?? "Unavailable"}
-        </Text>
-        <Text style={styles.status}>Status: {application?.status ?? "Unknown"}</Text>
-      </View>
-
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        {(application?.status === "Draft" || application?.status === "DocumentsRequired") ? (
-          <Text style={styles.notice}>
-            You can submit this application now, even if some details or documents are not ready. Our team may request additional information during review.
+      <ScrollView key={currentStep} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <View style={styles.pageHeader}>
+          <View style={styles.headerTopRow}>
+            <Pressable onPress={() => router.replace("/restaurant-profile")}>
+              <Text style={styles.backText}>‹  Applications</Text>
+            </Pressable>
+            <Pressable onPress={() => void handleCancel()} accessibilityRole="button">
+              <Text style={styles.cancelText}>Cancel</Text>
+            </Pressable>
+          </View>
+          <Text style={styles.title}>Restaurant application</Text>
+          <Text style={styles.status}>Status: {application?.status ?? "Unknown"}</Text>
+          <Text style={styles.stepProgress}>Step {currentStep + 1} of 8 · {applicationStepTitles[currentStep]}</Text>
+          <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${((currentStep + 1) / 8) * 100}%` }]} /></View>
+          <Text style={styles.helper}>
+            Complete what you can. All fields and documents are optional.
           </Text>
-        ) : null}
+        </View>
+        {error ? <Text style={styles.error}>{error}</Text> : null}
         {application?.documentsRequestedMessage ? (
           <Text style={styles.notice}>Administrator request: {application.documentsRequestedMessage}</Text>
         ) : null}
@@ -400,362 +426,429 @@ export default function RestaurantApplicationEditScreen() {
           <Text style={styles.notice}>Review feedback: {application.adminComments}</Text>
         ) : null}
 
-        <Text style={styles.sectionTitle}>Business information</Text>
-        <Field label="Trading name" value={form.tradingName} onChangeText={(value) => update("tradingName", value)} />
-        <Field label="Registered business name" value={form.registeredBusinessName} onChangeText={(value) => update("registeredBusinessName", value)} />
-        <Field label="CIPC registration number" value={form.cipcRegistrationNumber} onChangeText={(value) => update("cipcRegistrationNumber", value)} />
-        <Field label="Restaurant category" value={form.restaurantCategory} onChangeText={(value) => update("restaurantCategory", value)} placeholder="e.g. Fast food, Café, Bakery" />
-        <Field label="Physical address" value={form.physicalAddress} onChangeText={(value) => update("physicalAddress", value)} />
-        <Field label="City *" value={form.city} onChangeText={(value) => update("city", value)} />
-        <Field label="Business contact number" value={form.restaurantContactNumber} onChangeText={(value) => update("restaurantContactNumber", value)} keyboardType="phone-pad" />
-        <Field label="Business email" value={form.businessEmail} onChangeText={(value) => update("businessEmail", value)} keyboardType="email-address" />
-        <Field label="Website or social media URL" value={form.websiteOrSocialMediaUrl} onChangeText={(value) => update("websiteOrSocialMediaUrl", value)} autoCapitalize="none" />
-
-        <Text style={styles.sectionTitle}>Authorised representative</Text>
-        <Field label="Full name" value={form.representativeFullName} onChangeText={(value) => update("representativeFullName", value)} />
-        <Field label="Position in business" value={form.representativePosition} onChangeText={(value) => update("representativePosition", value)} />
-        <Field label="Mobile number" value={form.representativeMobileNumber} onChangeText={(value) => update("representativeMobileNumber", value)} keyboardType="phone-pad" />
-        <Field label="Email address" value={form.representativeEmail} onChangeText={(value) => update("representativeEmail", value)} keyboardType="email-address" />
-        <Choice label="I am authorised to represent this business" value={form.hasAuthorityToRepresent} onChange={(value) => update("hasAuthorityToRepresent", value)} />
-
-        <Text style={styles.sectionTitle}>Fulfilment preferences</Text>
-        <Toggle label="Customer collection" value={form.offersCustomerCollection} onChange={(value) => update("offersCustomerCollection", value)} />
-        <Toggle label="Restaurant-managed delivery" value={form.offersRestaurantDelivery} onChange={(value) => update("offersRestaurantDelivery", value)} />
-        <Toggle label="GrubnBite-arranged delivery" value={form.offersGrubnBiteDelivery} onChange={(value) => update("offersGrubnBiteDelivery", value)} />
-        <Field label="Average preparation time (minutes)" value={form.averagePreparationTimeMinutes} onChangeText={(value) => update("averagePreparationTimeMinutes", value)} keyboardType="numeric" />
-        <Field label="Maximum delivery distance (km)" value={form.maximumDeliveryDistanceKm} onChangeText={(value) => update("maximumDeliveryDistanceKm", value)} keyboardType="decimal-pad" />
-        <Field label="Delivery instructions" value={form.deliveryInstructions} onChangeText={(value) => update("deliveryInstructions", value)} multiline />
-
-        <Text style={styles.sectionTitle}>Operating hours</Text>
-        <Text style={styles.helper}>
-          Set the days and times when customers can order from your restaurant.
-        </Text>
-        {form.operatingHours.map((hour, index) => (
-          <View key={hour.dayOfWeek} style={styles.hoursRow}>
-            <Toggle
-              label={hour.dayOfWeek}
-              value={hour.isOpen}
-              onChange={(value) =>
-                setForm((current) => ({
-                  ...current,
-                  operatingHours: current.operatingHours.map((item, itemIndex) =>
-                    itemIndex === index ? { ...item, isOpen: value } : item,
-                  ),
-                }))
-              }
-            />
-            {hour.isOpen ? (
-              <View style={styles.timeFields}>
-                <TextInput
-                  value={hour.openingTime ?? ""}
-                  onChangeText={(value) =>
-                    setForm((current) => ({
-                      ...current,
-                      operatingHours: current.operatingHours.map((item, itemIndex) =>
-                        itemIndex === index ? { ...item, openingTime: value } : item,
-                      ),
-                    }))
-                  }
-                  placeholder="09:00"
-                  keyboardType="numbers-and-punctuation"
-                  style={styles.timeInput}
-                  maxLength={5}
-                />
-                <Text style={styles.timeSeparator}>to</Text>
-                <TextInput
-                  value={hour.closingTime ?? ""}
-                  onChangeText={(value) =>
-                    setForm((current) => ({
-                      ...current,
-                      operatingHours: current.operatingHours.map((item, itemIndex) =>
-                        itemIndex === index ? { ...item, closingTime: value } : item,
-                      ),
-                    }))
-                  }
-                  placeholder="17:00"
-                  keyboardType="numbers-and-punctuation"
-                  style={styles.timeInput}
-                  maxLength={5}
-                />
-              </View>
-            ) : null}
+                        {currentStep === 0 && (
+          <View>
+            <Text style={styles.sectionTitle}>Restaurant information</Text>
+                    <Field label="Trading name" value={form.tradingName} onChangeText={(value) => update("tradingName", value)} />
+                    <Field label="Registered business name" value={form.registeredBusinessName} onChangeText={(value) => update("registeredBusinessName", value)} />
+                    <Field label="CIPC registration number" value={form.cipcRegistrationNumber} onChangeText={(value) => update("cipcRegistrationNumber", value)} />
+                    <Field label="Restaurant category" value={form.restaurantCategory} onChangeText={(value) => update("restaurantCategory", value)} placeholder="e.g. Fast food, Café, Bakery" />
+                    <Field label="Website or social media URL" value={form.websiteOrSocialMediaUrl} onChangeText={(value) => update("websiteOrSocialMediaUrl", value)} autoCapitalize="none" />
+                    
+                    
           </View>
-        ))}
-
-        <Text style={styles.sectionTitle}>Supporting documents</Text>
-        <Text style={styles.helper}>
-          All supporting documents are optional when you submit. Our team may request documents during the review process.
-        </Text>
-        <Text style={styles.helper}>
-          Upload clear PDF or image copies. Files are stored privately and can only be accessed through an authenticated, short-lived download link.
-        </Text>
-        <View style={styles.documentTypes}>
-          {([
-            ["CipcCertificate", "CIPC certificate"],
-            ["FoodPremisesCertificate", "Food premises certificate"],
-            ["IdentityOrAuthority", "Identity / authority"],
-            ["BankConfirmation", "Bank confirmation"],
-            ["Other", "Other"],
-          ] as [RestaurantDocumentType, string][]).map(([value, label]) => (
-            <Pressable
-              key={value}
-              style={[styles.documentTypeButton, selectedDocumentType === value && styles.documentTypeSelected]}
-              onPress={() => setSelectedDocumentType(value)}
-            >
-              <Text style={[styles.documentTypeText, selectedDocumentType === value && styles.documentTypeTextSelected]}>
-                {label}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-        <Pressable
-          style={[styles.uploadButton, uploading && styles.disabled]}
-          disabled={uploading || !application || (application.status !== "Draft" && application.status !== "DocumentsRequired")}
-          onPress={async () => {
-            if (!token || !application) return;
-            try {
-              const result = await DocumentPicker.getDocumentAsync({
-                type: ["application/pdf", "image/jpeg", "image/png", "image/webp"],
-                copyToCacheDirectory: true,
-                multiple: false,
-              });
-              if (result.canceled || !result.assets?.[0]) return;
-              const asset = result.assets[0];
-              const mimeType = asset.mimeType || "application/octet-stream";
-              if (!["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
-                setError("Choose a PDF, JPEG, PNG or WebP file.");
-                return;
-              }
-              setUploading(true);
-              setError("");
-              await uploadRestaurantApplicationDocument(
-                application.restaurantApplicationId,
-                selectedDocumentType,
-                { uri: asset.uri, name: asset.name, mimeType },
-                token,
-              );
-              const refreshed = await getRestaurantApplication(application.restaurantApplicationId, token);
-              setApplication(refreshed);
-              Alert.alert("Document uploaded", "Your supporting document has been uploaded.");
-            } catch (uploadError: any) {
-              logAppError("Uploading restaurant application document", uploadError);
-              showError(getUserFacingError(uploadError, {
-                title: "We couldn't upload this document",
-                message: "The document has not been uploaded. Please check the file and try again.",
-              }));
-            } finally {
-              setUploading(false);
-            }
-          }}
-        >
-          {uploading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveText}>Choose and upload document</Text>}
-        </Pressable>
-        {application?.documents.length ? (
-          application.documents.map((document) => (
-            <View key={document.restaurantDocumentId} style={styles.documentCard}>
-              <Text style={styles.documentName}>{document.originalFileName}</Text>
-              <Text style={styles.documentMeta}>
-                {document.documentType.replace(/([a-z])([A-Z])/g, "$1 $2")} · {document.verificationStatus}
-              </Text>
-              {document.adminComment ? <Text style={styles.notice}>{document.adminComment}</Text> : null}
-              <View style={styles.documentActions}>
-                <Pressable
-                  onPress={async () => {
-                    try {
-                      const result = await getRestaurantApplicationDocumentDownloadUrl(
-                        application.restaurantApplicationId,
-                        document.restaurantDocumentId,
-                        token!,
-                      );
-                      await Linking.openURL(result.signedUrl);
-                    } catch (downloadError: any) {
-                      logAppError("Opening restaurant application document", downloadError);
-                      showError(getUserFacingError(downloadError, {
-                        title: "We couldn't open this document",
-                        message: "The document could not be opened. Please try again.",
-                      }));
-                    }
-                  }}
-                >
-                  <Text style={styles.documentActionText}>View</Text>
-                </Pressable>
-                {(application.status === "Draft" || application.status === "DocumentsRequired") &&
-                  document.verificationStatus === "Pending" ? (
-                    <Pressable
-                      onPress={() => Alert.alert(
-                        "Remove document?",
-                        "This will permanently remove the uploaded file.",
-                        [
-                          { text: "Cancel", style: "cancel" },
-                          {
-                            text: "Remove",
-                            style: "destructive",
-                            onPress: async () => {
-                              try {
-                                await deleteRestaurantApplicationDocument(
-                                  application.restaurantApplicationId,
-                                  document.restaurantDocumentId,
-                                  token!,
-                                );
-                                const refreshed = await getRestaurantApplication(application.restaurantApplicationId, token!);
-                                setApplication(refreshed);
-                              } catch (deleteError: any) {
-                                logAppError("Removing restaurant application document", deleteError);
-                                showError(getUserFacingError(deleteError, {
-                                  title: "We couldn't remove this document",
-                                  message: "The document has not been removed. Please try again.",
-                                }));
-                              }
-                            },
-                          },
-                        ],
-                      )}
-                    >
-                      <Text style={styles.documentDeleteText}>Remove</Text>
-                    </Pressable>
-                  ) : null}
-              </View>
-            </View>
-          ))
-        ) : (
-          <Text style={styles.emptyDocuments}>No supporting documents uploaded yet.</Text>
         )}
 
-        <Text style={styles.sectionTitle}>Payout banking details</Text>
-        <Text style={styles.helper}>
-          Your account number is encrypted by the backend before it is stored. The full number is never returned to the app. If you are updating existing details, enter the account number again.
-        </Text>
-        {application?.bankingDetailsProvided ? (
-          <Text style={styles.notice}>Banking details have been saved. Updating them requires re-entering the account number and will restart verification.</Text>
-        ) : null}
-        <Field
-          label="Account holder name"
-          value={bankingForm.accountHolderName}
-          onChangeText={(value) => setBankingForm((current) => ({ ...current, accountHolderName: value }))}
-        />
-        <Field
-          label="Bank name"
-          value={bankingForm.bankName}
-          onChangeText={(value) => setBankingForm((current) => ({ ...current, bankName: value }))}
-        />
-        <Field
-          label="Account type"
-          value={bankingForm.accountType}
-          onChangeText={(value) => setBankingForm((current) => ({ ...current, accountType: value }))}
-          placeholder="e.g. Cheque, Savings, Transmission"
-        />
-        <Field
-          label="Account number (6–20 digits)"
-          value={bankingForm.accountNumber}
-          onChangeText={(value) => setBankingForm((current) => ({ ...current, accountNumber: value.replace(/[^0-9]/g, "") }))}
-          keyboardType="numeric"
-          autoCapitalize="none"
-        />
-        <Field
-          label="Branch code (6 digits)"
-          value={bankingForm.branchCode}
-          onChangeText={(value) => setBankingForm((current) => ({ ...current, branchCode: value.replace(/[^0-9]/g, "") }))}
-          keyboardType="numeric"
-          autoCapitalize="none"
-        />
-        <Field
-          label="Payout contact email"
-          value={bankingForm.payoutContactEmail}
-          onChangeText={(value) => setBankingForm((current) => ({ ...current, payoutContactEmail: value }))}
-          keyboardType="email-address"
-          autoCapitalize="none"
-        />
-        <Pressable
-          style={[styles.uploadButton, savingBanking && styles.disabled]}
-          disabled={savingBanking || !application || (application.status !== "Draft" && application.status !== "DocumentsRequired")}
-          onPress={async () => {
-            if (!token || !application) return;
-            if (
-              !bankingForm.accountHolderName.trim() ||
-              !bankingForm.bankName.trim() ||
-              !bankingForm.accountType.trim() ||
-              !/^[0-9]{6,20}$/.test(bankingForm.accountNumber) ||
-              !/^[0-9]{6}$/.test(bankingForm.branchCode) ||
-              !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(bankingForm.payoutContactEmail)
-            ) {
-              setError("Complete all banking fields. Account number must be 6–20 digits and branch code must be 6 digits.");
-              return;
-            }
-            try {
-              setSavingBanking(true);
-              setError("");
-              await saveRestaurantBankingDetails(
-                application.restaurantApplicationId,
-                bankingForm,
-                token,
-              );
-              const refreshed = await getRestaurantApplication(application.restaurantApplicationId, token);
-              setApplication(refreshed);
-              setBankingForm((current) => ({ ...current, accountNumber: "" }));
-              Alert.alert("Banking details saved", "Your banking details were encrypted and saved. They will require verification.");
-            } catch (bankingError: any) {
-              logAppError("Saving restaurant banking details", bankingError);
-              showError(getUserFacingError(bankingError, {
-                title: "We couldn't save your banking details",
-                message: "Your banking details have not been updated. Please check the information and try again.",
-              }));
-            } finally {
-              setSavingBanking(false);
-            }
-          }}
-        >
-          {savingBanking ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveText}>Save banking details</Text>}
-        </Pressable>
-
-        <Text style={styles.sectionTitle}>Commission offer</Text>
-        <View style={styles.commissionCard}>
-          <Text style={styles.commissionIntro}>
-            The promotional period starts on the date your restaurant is officially activated.
-          </Text>
-          <Text style={styles.commissionRate}>0% commission for the first 3 calendar months</Text>
-          <Text style={styles.commissionIntro}>
-            After the promotional period, the following standard restaurant commissions apply:
-          </Text>
-          <View style={styles.commissionRow}>
-            <Text style={styles.commissionLabel}>Customer collection</Text>
-            <Text style={styles.commissionValue}>8%</Text>
+        {currentStep === 1 && (
+          <View>
+            <Text style={styles.sectionTitle}>Contact information</Text>
+                    <Field label="Business contact number" value={form.restaurantContactNumber} onChangeText={(value) => update("restaurantContactNumber", value)} keyboardType="phone-pad" />
+                    <Field label="Business email" value={form.businessEmail} onChangeText={(value) => update("businessEmail", value)} keyboardType="email-address" />
+                    <Text style={styles.label}>Authorised representative</Text>
+                    <Field label="Full name" value={form.representativeFullName} onChangeText={(value) => update("representativeFullName", value)} />
+                    <Field label="Position in business" value={form.representativePosition} onChangeText={(value) => update("representativePosition", value)} />
+                    <Field label="Mobile number" value={form.representativeMobileNumber} onChangeText={(value) => update("representativeMobileNumber", value)} keyboardType="phone-pad" />
+                    <Field label="Email address" value={form.representativeEmail} onChangeText={(value) => update("representativeEmail", value)} keyboardType="email-address" />
+                    <Choice label="I am authorised to represent this business" value={form.hasAuthorityToRepresent} onChange={(value) => update("hasAuthorityToRepresent", value)} />
+                    
+                    
           </View>
-          <View style={styles.commissionRow}>
-            <Text style={styles.commissionLabel}>Restaurant-managed delivery</Text>
-            <Text style={styles.commissionValue}>10%</Text>
-          </View>
-          <View style={styles.commissionRow}>
-            <Text style={styles.commissionLabel}>GrubnBite-arranged delivery</Text>
-            <Text style={styles.commissionValue}>15%</Text>
-          </View>
-          <Text style={styles.commissionFootnote}>
-            These are restaurant commission rates. Any customer-facing delivery service fee is separate and is not included in these percentages.
-          </Text>
-        </View>
-        <Choice
-          label="I acknowledge and accept these restaurant commission terms"
-          value={form.commissionOfferAccepted}
-          onChange={(value) => update("commissionOfferAccepted", value)}
-        />
+        )}
 
-        <Text style={styles.helper}>
-          Saving stores your progress only. Submit your application whenever you are ready, even if some information is incomplete.
-        </Text>
+        {currentStep === 2 && (
+          <View>
+            <Text style={styles.sectionTitle}>Restaurant address & location</Text>
+                    <Field label="Physical address" value={form.physicalAddress} onChangeText={(value) => update("physicalAddress", value)} />
+                    <Field label="City" value={form.city} onChangeText={(value) => update("city", value)} />
+                    
+                    
+          </View>
+        )}
 
-        {(application?.status === "Draft" || application?.status === "DocumentsRequired") ? (
+        {currentStep === 3 && (
+          <View>
+            <Text style={styles.sectionTitle}>Banking details</Text>
+                    <Text style={styles.helper}>
+                      Your account number is encrypted by the backend before it is stored. The full number is never returned to the app. If you are updating existing details, enter the account number again.
+                    </Text>
+                    {application?.bankingDetailsProvided ? (
+                      <Text style={styles.notice}>Banking details have been saved. Updating them requires re-entering the account number and will restart verification.</Text>
+                    ) : null}
+                    <Field
+                      label="Account holder name"
+                      value={bankingForm.accountHolderName}
+                      onChangeText={(value) => setBankingForm((current) => ({ ...current, accountHolderName: value }))}
+                    />
+                    <Field
+                      label="Bank name"
+                      value={bankingForm.bankName}
+                      onChangeText={(value) => setBankingForm((current) => ({ ...current, bankName: value }))}
+                    />
+                    <Field
+                      label="Account type"
+                      value={bankingForm.accountType}
+                      onChangeText={(value) => setBankingForm((current) => ({ ...current, accountType: value }))}
+                      placeholder="e.g. Cheque, Savings, Transmission"
+                    />
+                    <Field
+                      label="Account number (6–20 digits)"
+                      value={bankingForm.accountNumber}
+                      onChangeText={(value) => setBankingForm((current) => ({ ...current, accountNumber: value.replace(/[^0-9]/g, "") }))}
+                      keyboardType="numeric"
+                      autoCapitalize="none"
+                    />
+                    <Field
+                      label="Branch code (6 digits)"
+                      value={bankingForm.branchCode}
+                      onChangeText={(value) => setBankingForm((current) => ({ ...current, branchCode: value.replace(/[^0-9]/g, "") }))}
+                      keyboardType="numeric"
+                      autoCapitalize="none"
+                    />
+                    <Field
+                      label="Payout contact email"
+                      value={bankingForm.payoutContactEmail}
+                      onChangeText={(value) => setBankingForm((current) => ({ ...current, payoutContactEmail: value }))}
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                    />
+                    <Pressable
+                      style={[styles.uploadButton, savingBanking && styles.disabled]}
+                      disabled={savingBanking || !application || (application.status !== "Draft" && application.status !== "DocumentsRequired")}
+                      onPress={async () => {
+                        if (!token || !application) return;
+                        if (
+                          !bankingForm.accountHolderName.trim() ||
+                          !bankingForm.bankName.trim() ||
+                          !bankingForm.accountType.trim() ||
+                          !/^[0-9]{6,20}$/.test(bankingForm.accountNumber) ||
+                          !/^[0-9]{6}$/.test(bankingForm.branchCode) ||
+                          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(bankingForm.payoutContactEmail)
+                        ) {
+                          setError("Complete all banking fields. Account number must be 6–20 digits and branch code must be 6 digits.");
+                          return;
+                        }
+                        try {
+                          setSavingBanking(true);
+                          setError("");
+                          await saveRestaurantBankingDetails(
+                            application.restaurantApplicationId,
+                            bankingForm,
+                            token,
+                          );
+                          const refreshed = await getRestaurantApplication(application.restaurantApplicationId, token);
+                          setApplication(refreshed);
+                          setBankingForm((current) => ({ ...current, accountNumber: "" }));
+                          Alert.alert("Banking details saved", "Your banking details were encrypted and saved. They will require verification.");
+                        } catch (bankingError: any) {
+                          logAppError("Saving restaurant banking details", bankingError);
+                          showError(getUserFacingError(bankingError, {
+                            title: "We couldn't save your banking details",
+                            message: "Your banking details have not been updated. Please check the information and try again.",
+                          }));
+                        } finally {
+                          setSavingBanking(false);
+                        }
+                      }}
+                    >
+                      {savingBanking ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveText}>Save banking details</Text>}
+                    </Pressable>
+                    
+                    
+          </View>
+        )}
+
+        {currentStep === 4 && (
+          <View>
+            <Text style={styles.sectionTitle}>Business documents</Text>
+                    <Text style={styles.helper}>
+                      Supporting documents are optional at submission. You can upload any documents you already have; our team may request specific documents during review.
+                    </Text>
+                    <Text style={styles.helper}>
+                      Upload clear PDF or image copies. Files are stored privately and can only be accessed through an authenticated, short-lived download link.
+                    </Text>
+                    <View style={styles.documentTypes}>
+                      {([
+                        ["CipcCertificate", "CIPC certificate"],
+                        ["FoodPremisesCertificate", "Food premises certificate"],
+                        ["IdentityOrAuthority", "Identity / authority"],
+                        ["BankConfirmation", "Bank confirmation"],
+                        ["Other", "Other"],
+                      ] as [RestaurantDocumentType, string][]).map(([value, label]) => (
+                        <Pressable
+                          key={value}
+                          style={[styles.documentTypeButton, selectedDocumentType === value && styles.documentTypeSelected]}
+                          onPress={() => setSelectedDocumentType(value)}
+                        >
+                          <Text style={[styles.documentTypeText, selectedDocumentType === value && styles.documentTypeTextSelected]}>
+                            {label}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                    <Pressable
+                      style={[styles.uploadButton, uploading && styles.disabled]}
+                      disabled={uploading || !application || (application.status !== "Draft" && application.status !== "DocumentsRequired")}
+                      onPress={async () => {
+                        if (!token || !application) return;
+                        try {
+                          const result = await DocumentPicker.getDocumentAsync({
+                            type: ["application/pdf", "image/jpeg", "image/png", "image/webp"],
+                            copyToCacheDirectory: true,
+                            multiple: false,
+                          });
+                          if (result.canceled || !result.assets?.[0]) return;
+                          const asset = result.assets[0];
+                          const mimeType = asset.mimeType || "application/octet-stream";
+                          if (!["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
+                            setError("Choose a PDF, JPEG, PNG or WebP file.");
+                            return;
+                          }
+                          setUploading(true);
+                          setError("");
+                          await uploadRestaurantApplicationDocument(
+                            application.restaurantApplicationId,
+                            selectedDocumentType,
+                            { uri: asset.uri, name: asset.name, mimeType },
+                            token,
+                          );
+                          const refreshed = await getRestaurantApplication(application.restaurantApplicationId, token);
+                          setApplication(refreshed);
+                          Alert.alert("Document uploaded", "Your supporting document has been uploaded.");
+                        } catch (uploadError: any) {
+                          logAppError("Uploading restaurant application document", uploadError);
+                          showError(getUserFacingError(uploadError, {
+                            title: "We couldn't upload this document",
+                            message: "The document has not been uploaded. Please check the file and try again.",
+                          }));
+                        } finally {
+                          setUploading(false);
+                        }
+                      }}
+                    >
+                      {uploading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveText}>Choose and upload document</Text>}
+                    </Pressable>
+                    {application?.documents.length ? (
+                      application.documents.map((document) => (
+                        <View key={document.restaurantDocumentId} style={styles.documentCard}>
+                          <Text style={styles.documentName}>{document.originalFileName}</Text>
+                          <Text style={styles.documentMeta}>
+                            {document.documentType.replace(/([a-z])([A-Z])/g, "$1 $2")} · {document.verificationStatus}
+                          </Text>
+                          {document.adminComment ? <Text style={styles.notice}>{document.adminComment}</Text> : null}
+                          <View style={styles.documentActions}>
+                            <Pressable
+                              onPress={async () => {
+                                try {
+                                  const result = await getRestaurantApplicationDocumentDownloadUrl(
+                                    application.restaurantApplicationId,
+                                    document.restaurantDocumentId,
+                                    token!,
+                                  );
+                                  await Linking.openURL(result.signedUrl);
+                                } catch (downloadError: any) {
+                                  logAppError("Opening restaurant application document", downloadError);
+                                  showError(getUserFacingError(downloadError, {
+                                    title: "We couldn't open this document",
+                                    message: "The document could not be opened. Please try again.",
+                                  }));
+                                }
+                              }}
+                            >
+                              <Text style={styles.documentActionText}>View</Text>
+                            </Pressable>
+                            {(application.status === "Draft" || application.status === "DocumentsRequired") &&
+                              document.verificationStatus === "Pending" ? (
+                                <Pressable
+                                  onPress={() => Alert.alert(
+                                    "Remove document?",
+                                    "This will permanently remove the uploaded file.",
+                                    [
+                                      { text: "Cancel", style: "cancel" },
+                                      {
+                                        text: "Remove",
+                                        style: "destructive",
+                                        onPress: async () => {
+                                          try {
+                                            await deleteRestaurantApplicationDocument(
+                                              application.restaurantApplicationId,
+                                              document.restaurantDocumentId,
+                                              token!,
+                                            );
+                                            const refreshed = await getRestaurantApplication(application.restaurantApplicationId, token!);
+                                            setApplication(refreshed);
+                                          } catch (deleteError: any) {
+                                            logAppError("Removing restaurant application document", deleteError);
+                                            showError(getUserFacingError(deleteError, {
+                                              title: "We couldn't remove this document",
+                                              message: "The document has not been removed. Please try again.",
+                                            }));
+                                          }
+                                        },
+                                      },
+                                    ],
+                                  )}
+                                >
+                                  <Text style={styles.documentDeleteText}>Remove</Text>
+                                </Pressable>
+                              ) : null}
+                          </View>
+                        </View>
+                      ))
+                    ) : (
+                      <Text style={styles.emptyDocuments}>No supporting documents uploaded yet.</Text>
+                    )}
+                    
+                    
+          </View>
+        )}
+
+        {currentStep === 5 && (
+          <View>
+            <Text style={styles.sectionTitle}>Operating hours</Text>
+                    <Text style={styles.helper}>
+                      Set the days and times when customers can order from your restaurant.
+                    </Text>
+                    {form.operatingHours.map((hour, index) => (
+                      <View key={hour.dayOfWeek} style={styles.hoursRow}>
+                        <Toggle
+                          label={hour.dayOfWeek}
+                          value={hour.isOpen}
+                          onChange={(value) =>
+                            setForm((current) => ({
+                              ...current,
+                              operatingHours: current.operatingHours.map((item, itemIndex) =>
+                                itemIndex === index ? { ...item, isOpen: value } : item,
+                              ),
+                            }))
+                          }
+                        />
+                        {hour.isOpen ? (
+                          <View style={styles.timeFields}>
+                            <TextInput
+                              value={hour.openingTime ?? ""}
+                              onChangeText={(value) =>
+                                setForm((current) => ({
+                                  ...current,
+                                  operatingHours: current.operatingHours.map((item, itemIndex) =>
+                                    itemIndex === index ? { ...item, openingTime: value } : item,
+                                  ),
+                                }))
+                              }
+                              placeholder="09:00"
+                              keyboardType="numbers-and-punctuation"
+                              style={styles.timeInput}
+                              maxLength={5}
+                            />
+                            <Text style={styles.timeSeparator}>to</Text>
+                            <TextInput
+                              value={hour.closingTime ?? ""}
+                              onChangeText={(value) =>
+                                setForm((current) => ({
+                                  ...current,
+                                  operatingHours: current.operatingHours.map((item, itemIndex) =>
+                                    itemIndex === index ? { ...item, closingTime: value } : item,
+                                  ),
+                                }))
+                              }
+                              placeholder="17:00"
+                              keyboardType="numbers-and-punctuation"
+                              style={styles.timeInput}
+                              maxLength={5}
+                            />
+                          </View>
+                        ) : null}
+                      </View>
+                    ))}
+                    
+                    
+          </View>
+        )}
+
+        {currentStep === 6 && (
+          <View>
+            <Text style={styles.sectionTitle}>Delivery & preparation</Text>
+                    <Toggle label="Customer collection" value={form.offersCustomerCollection} onChange={(value) => update("offersCustomerCollection", value)} />
+                    <Toggle label="Restaurant-managed delivery" value={form.offersRestaurantDelivery} onChange={(value) => update("offersRestaurantDelivery", value)} />
+                    <Toggle label="GrubnBite-arranged delivery" value={form.offersGrubnBiteDelivery} onChange={(value) => update("offersGrubnBiteDelivery", value)} />
+                    <Field label="Average preparation time (minutes)" value={form.averagePreparationTimeMinutes} onChangeText={(value) => update("averagePreparationTimeMinutes", value)} keyboardType="numeric" />
+                    <Field label="Maximum delivery distance (km)" value={form.maximumDeliveryDistanceKm} onChangeText={(value) => update("maximumDeliveryDistanceKm", value)} keyboardType="decimal-pad" />
+                    <Field label="Delivery instructions" value={form.deliveryInstructions} onChangeText={(value) => update("deliveryInstructions", value)} multiline />
+                    
+                    
+          </View>
+        )}
+
+        {currentStep === 7 && (
+          <View>
+            <Text style={styles.sectionTitle}>Declaration & agreement</Text>
+                    <View style={styles.commissionCard}>
+                      <Text style={styles.commissionIntro}>
+                        The promotional period starts on the date your restaurant is officially activated.
+                      </Text>
+                      <Text style={styles.commissionRate}>0% commission for the first 3 calendar months</Text>
+                      <Text style={styles.commissionIntro}>
+                        After the promotional period, the following standard restaurant commissions apply:
+                      </Text>
+                      <View style={styles.commissionRow}>
+                        <Text style={styles.commissionLabel}>Customer collection</Text>
+                        <Text style={styles.commissionValue}>8%</Text>
+                      </View>
+                      <View style={styles.commissionRow}>
+                        <Text style={styles.commissionLabel}>Restaurant-managed delivery</Text>
+                        <Text style={styles.commissionValue}>10%</Text>
+                      </View>
+                      <View style={styles.commissionRow}>
+                        <Text style={styles.commissionLabel}>GrubnBite-arranged delivery</Text>
+                        <Text style={styles.commissionValue}>15%</Text>
+                      </View>
+                      <Text style={styles.commissionFootnote}>
+                        These are restaurant commission rates. Any customer-facing delivery service fee is separate and is not included in these percentages.
+                      </Text>
+                    </View>
+                    <Choice
+                      label="I acknowledge and accept these restaurant commission terms"
+                      value={form.commissionOfferAccepted}
+                      onChange={(value) => update("commissionOfferAccepted", value)}
+                    />
+                    
+          </View>
+        )}
+
+{(application?.status === "Draft" || application?.status === "DocumentsRequired") ? (
           <>
-            <Pressable style={[styles.saveButton, saving && styles.disabled]} onPress={handleSave} disabled={saving || submitting}>
-              {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveText}>Save draft</Text>}
-            </Pressable>
-            <Pressable
-              style={[styles.submitButton, submitting && styles.disabled]}
-              onPress={handleSubmit}
-              disabled={submitting || saving || uploading || savingBanking}
-            >
-              {submitting
-                ? <ActivityIndicator color="#FFFFFF" />
-                : <Text style={styles.saveText}>Submit for review</Text>}
-            </Pressable>
+            <View style={styles.stepNavigation}>
+              <Pressable
+                style={[styles.secondaryStepButton, currentStep === 0 && styles.disabled]}
+                disabled={currentStep === 0 || saving || submitting}
+                onPress={() => setCurrentStep((step) => Math.max(0, step - 1))}
+              >
+                <Text style={styles.secondaryStepText}>Previous</Text>
+              </Pressable>
+              {currentStep < 7 ? (
+                <Pressable
+                  style={styles.nextStepButton}
+                  onPress={() => setCurrentStep((step) => Math.min(7, step + 1))}
+                >
+                  <Text style={styles.saveText}>Continue</Text>
+                </Pressable>
+              ) : (
+                <View style={styles.finalStepActions}>
+                  <Pressable style={[styles.saveButton, saving && styles.disabled]} onPress={handleSave} disabled={saving || submitting}>
+                    {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveText}>Save draft</Text>}
+                  </Pressable>
+                  <Pressable
+                    style={[styles.submitButton, submitting && styles.disabled]}
+                    onPress={handleSubmit}
+                    disabled={submitting || saving || uploading || savingBanking}
+                  >
+                    {submitting
+                      ? <ActivityIndicator color="#FFFFFF" />
+                      : <Text style={styles.saveText}>Submit for review</Text>}
+                  </Pressable>
+                </View>
+              )}
+            </View>
+            <Text style={styles.helper}>You can move between steps at any time. Your entries remain on this form until you save your draft or submit.</Text>
           </>
         ) : (
           <Text style={styles.helper}>This application has been submitted and is read-only while it is under review.</Text>
@@ -827,13 +920,22 @@ function Choice({ label, value, onChange }: { label: string; value: boolean | nu
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#F8FAFC" },
-  header: { backgroundColor: "#071B2C", paddingHorizontal: 22, paddingTop: 54, paddingBottom: 22 },
-  backText: { color: "#FDBA74", fontSize: 14, fontWeight: "700", marginBottom: 16 },
-  title: { color: "#FFFFFF", fontSize: 25, fontWeight: "800" },
-  subtitle: { color: "#CBD5E1", fontSize: 13, marginTop: 8 },
-  status: { color: "#FDBA74", fontSize: 12, fontWeight: "700", marginTop: 6 },
-  content: { width: "100%", maxWidth: 760, alignSelf: "center", padding: 20, paddingBottom: 50 },
+  screen: { flex: 1, backgroundColor: "#FFFFFF" },
+  content: { width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 20, paddingTop: 24, paddingBottom: 50 },
+  pageHeader: { backgroundColor: "#FFFFFF", paddingBottom: 18 },
+  headerTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
+  backText: { color: "#C2410C", fontSize: 14, fontWeight: "700" },
+  cancelText: { color: "#B91C1C", fontSize: 14, fontWeight: "700", paddingVertical: 8, paddingHorizontal: 4 },
+  title: { color: "#071B2C", fontSize: 25, fontWeight: "800" },
+  status: { color: "#C2410C", fontSize: 12, fontWeight: "700", marginTop: 6 },
+  stepProgress: { color: "#334155", fontSize: 13, fontWeight: "800", marginTop: 14 },
+  progressTrack: { height: 5, backgroundColor: "#E2E8F0", borderRadius: 5, overflow: "hidden", marginTop: 8 },
+  progressFill: { height: 5, backgroundColor: "#F97316", borderRadius: 5 },
+  stepNavigation: { marginTop: 20, gap: 10 },
+  secondaryStepButton: { minHeight: 48, borderWidth: 1, borderColor: "#CBD5E1", backgroundColor: "#FFFFFF", borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  secondaryStepText: { color: "#334155", fontSize: 15, fontWeight: "800" },
+  nextStepButton: { minHeight: 50, backgroundColor: "#0F766E", borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  finalStepActions: { gap: 10 },
   sectionTitle: { color: "#071B2C", fontSize: 19, fontWeight: "800", marginTop: 22, marginBottom: 12 },
   field: { marginBottom: 13 },
   label: { color: "#334155", fontSize: 13, fontWeight: "700", marginBottom: 6 },
@@ -875,7 +977,6 @@ const styles = StyleSheet.create({
   checkmark: { color: "#FFFFFF", fontWeight: "900" },
   choiceText: { color: "#334155", fontSize: 14, flex: 1 },
   notice: { color: "#9A3412", backgroundColor: "#FFF7ED", borderRadius: 9, padding: 12, marginBottom: 12, lineHeight: 19 },
-  requiredNotice: { color: "#9A3412", backgroundColor: "#FFF7ED", borderWidth: 1, borderColor: "#FDBA74", borderRadius: 9, padding: 12, marginBottom: 14, lineHeight: 20, fontSize: 13, fontWeight: "600" },
   error: { color: "#B91C1C", backgroundColor: "#FEE2E2", borderRadius: 9, padding: 12, marginBottom: 14 },
   helper: { color: "#64748B", fontSize: 12, lineHeight: 18, marginTop: 18 },
   saveButton: { minHeight: 50, backgroundColor: "#F97316", borderRadius: 10, alignItems: "center", justifyContent: "center", marginTop: 18 },
