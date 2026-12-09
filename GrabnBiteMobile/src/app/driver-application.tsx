@@ -275,6 +275,7 @@ export default function DriverApplicationScreen() {
   const isBusinessApplicant = ["Registered delivery business", "Fleet owner", "Company representative"].includes(String(form.applyingAs ?? ""));
   const isFieldRequired = (key: string) => {
     if (key === "bankAccountNumber" && application?.maskedAccountNumber) return false;
+    if (isMotorVehiclePartner && ["vehicleMake", "vehicleModel", "vehicleYear", "vehicleRegistration", "vehicleColour"].includes(key)) return true;
     return requiredFieldKeys.has(key);
   };
   const isToggleRequired = (key: string) =>
@@ -312,7 +313,7 @@ export default function DriverApplicationScreen() {
         style={styles.input}
         value={String(form[key] ?? "")}
         onChangeText={(value) => update(key, value)}
-        placeholder={label}
+        placeholder={labelOverrides[key] ?? label}
         placeholderTextColor="#94A3B8"
         autoCapitalize={key.toLowerCase().includes("email") ? "none" : "sentences"}
         keyboardType={key.toLowerCase().includes("number") || key === "vehicleYear" || key === "postalCode" || key === "branchCode" ? "numeric" : "default"}
@@ -854,7 +855,7 @@ export default function DriverApplicationScreen() {
                       : [...current, policy.policyDocumentId])}
                   >
                     <View style={[styles.checkbox, acknowledged && styles.checkboxSelected]}>{acknowledged ? <Text style={styles.checkmark}>✓</Text> : null}</View>
-                    <Text style={styles.toggleLabel}>I have read and agree to this policy, version {policy.version}.</Text>
+                    <Text style={styles.toggleLabel}>I have read and agree to this policy, version {policy.version}.<Text style={styles.requiredMark}> *</Text></Text>
                   </Pressable>
                 </View>
               );
