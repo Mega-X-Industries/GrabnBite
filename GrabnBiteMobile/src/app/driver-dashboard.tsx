@@ -16,6 +16,7 @@ import { AppThemeColors, useThemePreference } from "../context/ThemeContext";
 import { Layout, Radius, Spacing, Typography } from "../constants/designSystem";
 import { useErrorFeedback } from "../context/ErrorFeedbackContext";
 import { getUserFacingError, logAppError } from "../services/errorHandler";
+import DeliveryRouteMap from "../components/DeliveryRouteMap";
 
 const NAVY = "#071B2C";
 const ORANGE = "#F97316";
@@ -38,6 +39,8 @@ type Delivery = {
     restaurantId: number;
     name: string;
     address?: string;
+    latitude?: number | null;
+    longitude?: number | null;
   };
 
   totalAmount: number;
@@ -49,6 +52,8 @@ type Delivery = {
     city?: string;
     province?: string;
     postalCode?: string;
+    latitude?: number | null;
+    longitude?: number | null;
   };
 
   items?: {
@@ -553,6 +558,39 @@ export default function DriverDashboard() {
                 ].filter(Boolean).join(", ") || "Delivery address unavailable"}
               </Text>
             </View>
+
+            {typeof activeDelivery.restaurant?.latitude === "number" &&
+             typeof activeDelivery.restaurant?.longitude === "number" &&
+             typeof activeDelivery.deliveryAddress?.latitude === "number" &&
+             typeof activeDelivery.deliveryAddress?.longitude === "number" ? (
+              <View style={styles.locationBlock}>
+                <Text style={styles.locationLabel}>DELIVERY ROUTE</Text>
+                <DeliveryRouteMap
+                  pickup={{
+                    latitude: activeDelivery.restaurant.latitude,
+                    longitude: activeDelivery.restaurant.longitude,
+                  }}
+                  dropoff={{
+                    latitude: activeDelivery.deliveryAddress.latitude,
+                    longitude: activeDelivery.deliveryAddress.longitude,
+                  }}
+                  driver={
+                    typeof activeDelivery.driverLatitude === "number" &&
+                    typeof activeDelivery.driverLongitude === "number"
+                      ? {
+                          latitude: activeDelivery.driverLatitude,
+                          longitude: activeDelivery.driverLongitude,
+                        }
+                      : null
+                  }
+                />
+              </View>
+            ) : (
+              <View style={styles.locationBlock}>
+                <Text style={styles.locationLabel}>DELIVERY ROUTE</Text>
+                <Text style={styles.locationAddress}>Map unavailable because pickup or delivery coordinates are missing.</Text>
+              </View>
+            )}
 
             <View style={styles.divider} />
 
