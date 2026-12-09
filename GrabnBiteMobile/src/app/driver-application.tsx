@@ -455,7 +455,9 @@ export default function DriverApplicationScreen() {
     if (!token) return;
     try {
       const result = await DocumentPicker.getDocumentAsync({
-        type: ["application/pdf", "image/jpeg", "image/png", "image/webp"],
+        type: documentType === "ProfilePhotograph"
+          ? ["image/jpeg", "image/png", "image/webp"]
+          : ["application/pdf", "image/jpeg", "image/png", "image/webp"],
         copyToCacheDirectory: true,
         multiple: false,
       });
