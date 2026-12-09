@@ -549,13 +549,17 @@ export default function DriverApplicationScreen() {
   if (!editable) {
     return (
       <View style={styles.screen}>
-        <View style={styles.header}>
-          <Pressable onPress={() => router.replace("/driver-dashboard")}><Text style={styles.back}>‹ Driver dashboard</Text></Pressable>
-          <Text style={styles.title}>Delivery partner application</Text>
-          <Text style={styles.subtitle}>Reference: {application.applicationReference}</Text>
-        </View>
         <ScrollView contentContainerStyle={styles.content}>
-          <Text style={styles.status}>{application.status.replace(/([a-z])([A-Z])/g, "$1 $2")}</Text>
+          <View style={styles.pageHeader}>
+            <View style={styles.headerTopRow}>
+              <Pressable onPress={() => router.replace("/driver-dashboard")}>
+                <Text style={styles.backText}>‹  Driver dashboard</Text>
+              </Pressable>
+            </View>
+            <Text style={styles.title}>Delivery partner application</Text>
+            <Text style={styles.status}>Status: {application.status.replace(/([a-z])([A-Z])/g, "$1 $2")}</Text>
+            <Text style={styles.reference}>Reference: {application.applicationReference}</Text>
+          </View>
           <Text style={styles.body}>
             {application.status === "PendingReview" ? "Your application and supporting documents have been submitted. An administrator will review them. You cannot accept deliveries until approval." :
              application.status === "UnderVerification" ? "Your application is being verified. You cannot accept deliveries until approval." :
@@ -579,13 +583,16 @@ export default function DriverApplicationScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={styles.header}>
-        <Pressable onPress={() => router.replace("/driver-dashboard")}><Text style={styles.back}>‹ Driver dashboard</Text></Pressable>
-        <Text style={styles.title}>Delivery partner registration</Text>
-        <Text style={styles.subtitle}>Reference: {application.applicationReference} · Complete the form and upload your supporting documents. Your application must be approved before you can accept deliveries.</Text>
-      </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.pageHeader}>
+          <View style={styles.headerTopRow}>
+            <Pressable onPress={() => router.replace("/driver-dashboard")}>
+              <Text style={styles.backText}>‹  Driver dashboard</Text>
+            </Pressable>
+          </View>
+          <Text style={styles.title}>Delivery partner application</Text>
+          <Text style={styles.status}>Status: {application.status.replace(/([a-z])([A-Z])/g, "$1 $2")}</Text>
+          <Text style={styles.reference}>Reference: {application.applicationReference}</Text>
           <Text style={styles.stepProgress}>Step {currentStep + 1} of 8 · {applicationSteps[currentStep]}</Text>
           <View style={styles.progressTrack}>
             <View style={[styles.progressFill, { width: `${((currentStep + 1) / 8) * 100}%` }]} />
@@ -775,18 +782,18 @@ export default function DriverApplicationScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#F8FAFC" },
-  header: { backgroundColor: NAVY, paddingHorizontal: 20, paddingTop: 52, paddingBottom: 22 },
-  pageHeader: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E2E8F0", borderRadius: 12, padding: 15, marginBottom: 14 },
+  screen: { flex: 1, backgroundColor: "#FFFFFF" },
+  content: { width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: 20, paddingTop: 24, paddingBottom: 50 },
+  pageHeader: { backgroundColor: "#FFFFFF", paddingBottom: 18 },
+  headerTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
+  backText: { color: "#C2410C", fontSize: 14, fontWeight: "700" },
+  reference: { color: "#64748B", fontSize: 12, marginTop: 5 },
   stepProgress: { color: NAVY, fontSize: 15, fontWeight: "800" },
   progressTrack: { height: 7, backgroundColor: "#E2E8F0", borderRadius: 8, overflow: "hidden", marginTop: 12 },
   progressFill: { height: 7, backgroundColor: ORANGE, borderRadius: 8 },
   helper: { color: MUTED, fontSize: 12, lineHeight: 18, marginTop: 10 },
   stepActions: { gap: 10, marginTop: 12 },
-  back: { color: "#FDBA74", fontWeight: "700", marginBottom: 14 },
-  title: { color: "#FFFFFF", fontSize: 24, fontWeight: "800" },
-  subtitle: { color: "#CBD5E1", fontSize: 13, lineHeight: 19, marginTop: 7 },
-  content: { width: "100%", maxWidth: 820, alignSelf: "center", padding: 18, paddingBottom: 50 },
+  title: { color: "#071B2C", fontSize: 25, fontWeight: "800" },
   section: { color: NAVY, fontSize: 18, fontWeight: "800", marginTop: 22, marginBottom: 12 },
   subsection: { color: NAVY, fontSize: 15, fontWeight: "800", marginBottom: 10 },
   group: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E2E8F0", borderRadius: 12, padding: 14, marginBottom: 14 },
@@ -812,7 +819,7 @@ const styles = StyleSheet.create({
   documentRow: { borderTopWidth: 1, borderTopColor: "#E2E8F0", marginTop: 10, paddingTop: 10, flexDirection: "row", alignItems: "center", gap: 12 },
   removeText: { color: "#B91C1C", fontWeight: "700", fontSize: 12 },
   muted: { color: MUTED, fontSize: 12, lineHeight: 18, marginTop: 4 },
-  status: { color: ORANGE, fontSize: 18, fontWeight: "800" },
+  status: { color: "#C2410C", fontSize: 12, fontWeight: "700", marginTop: 6 },
   body: { color: "#475569", fontSize: 14, lineHeight: 22, marginTop: 10 },
   notice: { color: "#9A3412", backgroundColor: "#FFF7ED", borderRadius: 9, padding: 12, marginVertical: 10, lineHeight: 19 },
   error: { color: "#B91C1C", backgroundColor: "#FEE2E2", borderRadius: 9, padding: 12, marginVertical: 10, lineHeight: 19 },
