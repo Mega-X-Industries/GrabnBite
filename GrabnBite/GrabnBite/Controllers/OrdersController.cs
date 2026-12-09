@@ -63,6 +63,8 @@ namespace GrabnBite.Controllers
             var order = await _context.Orders
                 .Include(o => o.OrderItems)
                 .Include(o => o.Payment)
+                .Include(o => o.Restaurant)
+                .Include(o => o.Delivery)
                 .FirstOrDefaultAsync(o =>
                     o.OrderId == id &&
                     o.UserId == userId.Value);
@@ -93,6 +95,8 @@ namespace GrabnBite.Controllers
                 .Where(o => o.UserId == userId.Value)
                 .Include(o => o.OrderItems)
                 .Include(o => o.Payment)
+                .Include(o => o.Restaurant)
+                .Include(o => o.Delivery)
                 .OrderByDescending(o => o.OrderDate)
                 .ToListAsync();
 
@@ -264,6 +268,11 @@ namespace GrabnBite.Controllers
                 UserId = order.UserId,
                 RestaurantId = order.RestaurantId,
                 DeliveryAddressId = order.DeliveryAddressId,
+                DeliveryId = order.Delivery?.DeliveryId,
+                RestaurantLatitude = order.Restaurant.Latitude,
+                RestaurantLongitude = order.Restaurant.Longitude,
+                DeliveryLatitude = order.DeliveryLatitude,
+                DeliveryLongitude = order.DeliveryLongitude,
                 PaymentStatus = order.Payment?.PaymentStatus,
                 PaymentMethod = order.Payment?.PaymentMethod,
 
