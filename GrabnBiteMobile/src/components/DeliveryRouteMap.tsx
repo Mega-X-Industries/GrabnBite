@@ -77,6 +77,9 @@ function createDeliveryMapHtml(
       zoom: 12
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+    map.on("error", (event) => {
+      console.error("Delivery map resource error:", event.error || event);
+    });
     map.on("load", () => {
       ${markerScript}
       map.addSource("delivery-route", {
@@ -127,7 +130,6 @@ export default function DeliveryRouteMap({
             display: "block",
           },
           loading: "lazy",
-          referrerPolicy: "no-referrer",
         } as any)
       ) : (
         <WebView
