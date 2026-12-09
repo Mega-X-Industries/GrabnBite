@@ -16,6 +16,16 @@
 
         public int DeliveryAddressId { get; set; }
 
+        public int? DeliveryId { get; set; }
+
+        public decimal RestaurantLatitude { get; set; }
+
+        public decimal RestaurantLongitude { get; set; }
+
+        public double DeliveryLatitude { get; set; }
+
+        public double DeliveryLongitude { get; set; }
+
         public string? PaymentStatus { get; set; }
 
         public string? PaymentMethod { get; set; }
