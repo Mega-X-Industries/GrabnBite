@@ -809,7 +809,7 @@ namespace GrabnBite.Controllers
 
         public bool? CommissionOfferAccepted { get; set; }
 
-        public List<RestaurantOperatingHourDraftRequest> OperatingHours { get; set; } = new();
+        public List<RestaurantOperatingHourDraftRequest>? OperatingHours { get; set; }
     }
 
     public class RestaurantOperatingHourDraftRequest
