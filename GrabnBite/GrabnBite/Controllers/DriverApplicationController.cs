@@ -536,7 +536,7 @@ namespace GrabnBite.Controllers
             RequireDocument("BankConfirmation", "Bank confirmation letter or statement");
 
             if (application.VehicleOwnedByApplicant == false)
-                RequireDocument("ThirdPartyVehiclePermission", "Permission to use the vehicle");
+                RequireDocument("ThirdPartyVehiclePermission", "Permission to use the bicycle or vehicle");
 
             var isBicycle = application.PartnerType?.Contains("bicycle", StringComparison.OrdinalIgnoreCase) == true;
             if (isBicycle)
