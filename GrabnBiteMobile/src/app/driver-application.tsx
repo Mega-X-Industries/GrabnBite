@@ -191,6 +191,25 @@ const documentTypes: { type: DriverDocumentType; label: string; note: string }[]
   { type: "BankConfirmation", label: "Bank confirmation letter / statement", note: "Required" },
 ];
 
+const requiredFieldKeys = new Set([
+  "fullLegalName", "surname", "idOrPassportNumber", "dateOfBirth", "nationality",
+  "mobileNumber", "emailAddress", "residentialAddress", "cityOrTown", "province",
+  "applyingAs", "vehicleType", "vehicleOwner", "accountHolderName", "bankName",
+  "bankAccountNumber", "accountType", "branchCode", "emergencyContactName",
+  "emergencyContactNumber", "signatureFullLegalName", "signatureIdOrPassportNumber",
+  "signatureEmailAddress", "signatureMobileNumber",
+]);
+
+const requiredToggleKeys = new Set([
+  "acknowledgedDeliveryPartnerAgreement", "acknowledgedCollectionProcedures",
+  "acknowledgedCodeOfConduct", "acknowledgedFailedDeliveryPolicy",
+  "acknowledgedAccidentAndLiabilityPolicy", "acknowledgedPaymentSchedule",
+  "confirmedInformationAccurate", "confirmedDocumentAuthority", "consentedToVerification",
+  "confirmedLegalCompliance", "acknowledgedNoGuaranteedAcceptance", "acceptedPlatformPolicies",
+  "acknowledgedCompensationSeparation", "acknowledgedWorkingRelationship",
+  "consentedToPersonalInformationProcessing", "acknowledgedPopia",
+]);
+
 const applicationSteps = [
   "Personal information",
   "Partner and business information",
@@ -251,21 +270,44 @@ export default function DriverApplicationScreen() {
   const [acknowledgedPolicyIds, setAcknowledgedPolicyIds] = useState<number[]>([]);
   const [viewedPolicyIds, setViewedPolicyIds] = useState<number[]>([]);
   const [policiesError, setPoliciesError] = useState("");
+  const isBicyclePartner = form.partnerType === "Bicycle courier";
   const isMotorVehiclePartner = ["Motorcycle courier", "Scooter courier", "Private motor vehicle courier", "Other"].includes(String(form.partnerType ?? ""));
   const isBusinessApplicant = ["Registered delivery business", "Fleet owner", "Company representative"].includes(String(form.applyingAs ?? ""));
+  const isFieldRequired = (key: string) => {
+    if (key === "bankAccountNumber" && application?.maskedAccountNumber) return false;
+    return requiredFieldKeys.has(key);
+  };
+  const isToggleRequired = (key: string) =>
+    requiredToggleKeys.has(key) ||
+    (isBicyclePartner && ["hasHelmet", "hasReflectiveEquipment"].includes(key));
+  const isDocumentRequired = (type: DriverDocumentType) => {
+    if (["IdentityDocument", "ProofOfAddress", "ProfilePhotograph", "BankConfirmation"].includes(type)) return true;
+    if (type === "BusinessRegistration") return isBusinessApplicant;
+    if (type === "ThirdPartyVehiclePermission") return form.vehicleOwnedByApplicant === false;
+    if (isMotorVehiclePartner && ["DriversLicence", "VehicleRegistrationCertificate", "VehicleLicence", "ProofOfInsurance"].includes(type)) return true;
+    if (type === "ProfessionalDrivingPermit") return isMotorVehiclePartner && Boolean(form.requiresProfessionalDrivingPermit);
+    if (type === "RoadworthinessCertificate") return isMotorVehiclePartner && Boolean(form.requiresRoadworthiness);
+    return false;
+  };
   const visibleDocumentTypes = documentTypes.filter((item) => {
     if (item.type === "DriversLicence") return isMotorVehiclePartner;
     if (item.type === "ProfessionalDrivingPermit") return isMotorVehiclePartner && Boolean(form.requiresProfessionalDrivingPermit);
     if (item.type === "BusinessRegistration") return isBusinessApplicant;
     if (["VehicleRegistrationCertificate", "VehicleLicence", "ProofOfInsurance"].includes(item.type)) return isMotorVehiclePartner;
     if (item.type === "RoadworthinessCertificate") return isMotorVehiclePartner && Boolean(form.requiresRoadworthiness);
-    if (item.type === "ThirdPartyVehiclePermission") return isMotorVehiclePartner && form.vehicleOwnedByApplicant === false;
+    if (item.type === "ThirdPartyVehiclePermission") return form.vehicleOwnedByApplicant === false;
     return true;
   });
 
-  const renderFields = (fields: readonly (readonly [string, string])[]) => fields.map(([key, label]) => (
+  const renderFields = (
+    fields: readonly (readonly [string, string])[],
+    labelOverrides: Record<string, string> = {},
+  ) => fields.map(([key, label]) => (
     <View key={key} style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.label}>
+        {labelOverrides[key] ?? label}
+        {isFieldRequired(key) ? <Text style={styles.requiredMark}> *</Text> : null}
+      </Text>
       <TextInput
         style={styles.input}
         value={String(form[key] ?? "")}
@@ -281,7 +323,10 @@ export default function DriverApplicationScreen() {
 
   const renderOptionGroup = (group: (typeof optionGroups)[number] | undefined) => group ? (
     <View key={group.key} style={styles.group}>
-      <Text style={styles.label}>{group.label}</Text>
+      <Text style={styles.label}>
+        {group.label}
+        {["partnerType", "applyingAs"].includes(group.key) ? <Text style={styles.requiredMark}> *</Text> : null}
+      </Text>
       <View style={styles.chips}>
         {group.values.map((value) => (
           <Pressable key={value} onPress={() => update(group.key, value)} style={[styles.chip, form[group.key] === value && styles.chipSelected]}>
@@ -298,7 +343,10 @@ export default function DriverApplicationScreen() {
       {group.fields.map(([key, label]) => (
         <Pressable key={key} style={styles.toggleRow} onPress={() => update(key, !Boolean(form[key]))}>
           <View style={[styles.checkbox, form[key] && styles.checkboxSelected]}>{form[key] ? <Text style={styles.checkmark}>✓</Text> : null}</View>
-          <Text style={styles.toggleLabel}>{label}</Text>
+          <Text style={styles.toggleLabel}>
+            {label}
+            {isToggleRequired(key) ? <Text style={styles.requiredMark}> *</Text> : null}
+          </Text>
         </Pressable>
       ))}
     </View>
@@ -522,7 +570,42 @@ export default function DriverApplicationScreen() {
     } catch (requestError: any) {
       const missing = requestError?.data?.missingItems;
       if (Array.isArray(missing) && missing.length) {
-        setError("Complete these items before submitting: " + missing.join(", "));
+        const personalStepItems = [
+          "Full legal name", "Surname", "South African ID or passport number",
+          "Date of birth", "Nationality", "Mobile number", "Email address",
+        ];
+        const addressStepItems = ["Residential address", "City or town", "Province"];
+        const vehicleStepItems = [
+          "Delivery partner type", "Vehicle type", "Vehicle owner",
+          "Vehicle ownership confirmation", "Vehicle make", "Vehicle model",
+          "Vehicle year", "Vehicle registration number", "Vehicle colour",
+        ];
+        const equipmentStepItems = ["Helmet for bicycle courier", "Reflective safety equipment for bicycle courier"];
+        const bankingStepItems = [
+          "Bank account holder", "Bank name", "Bank account number", "Bank account type",
+          "Branch code", "Emergency contact", "Emergency contact number",
+        ];
+        const documentStepItems = [
+          "Certified ID or passport", "Proof of residential address", "Recent profile photograph",
+          "Bank confirmation letter or statement", "Vehicle registration certificate",
+          "Valid vehicle licence documentation", "Proof of vehicle insurance",
+          "Valid driver's licence", "Professional driving permit", "Roadworthiness documentation",
+          "Permission to use the vehicle", "Business registration documents",
+        ];
+        const firstMissingItem = String(missing[0]);
+        const stepForMissingItem = (item: string) => {
+          if (personalStepItems.includes(item)) return 0;
+          if (item === "Applying as") return 1;
+          if (addressStepItems.includes(item)) return 2;
+          if (vehicleStepItems.includes(item)) return 3;
+          if (equipmentStepItems.includes(item)) return 4;
+          if (bankingStepItems.includes(item)) return 5;
+          if (documentStepItems.includes(item)) return 6;
+          return 7;
+        };
+        setCurrentStep(stepForMissingItem(firstMissingItem));
+        setShowSubmitConfirmation(false);
+        setError("Please complete the following items before submitting:\\n• " + missing.join("\\n• "));
       } else {
         logAppError("Submitting the driver application", requestError);
         showError(getUserFacingError(requestError, {
@@ -598,6 +681,7 @@ export default function DriverApplicationScreen() {
             <View style={[styles.progressFill, { width: `${((currentStep + 1) / 8) * 100}%` }]} />
           </View>
           <Text style={styles.helper}>Complete one section at a time. Your progress is saved when you continue, and you can return to previous sections.</Text>
+          <Text style={styles.requiredLegend}><Text style={styles.requiredMark}>*</Text> Required before submission. Fields without an asterisk are optional.</Text>
         </View>
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -635,17 +719,54 @@ export default function DriverApplicationScreen() {
             <Text style={styles.section}>Vehicle details and compliance</Text>
             {renderOptionGroup(optionGroups.find((group) => group.key === "partnerType"))}
             {isMotorVehiclePartner ? renderOptionGroup(optionGroups.find((group) => group.key === "commercialDeliveryInsurance")) : null}
-            {renderFields(fieldGroups[2].fields.filter(([key]) => key === "vehicleType" || key === "vehicleOwner"))}
-            {isMotorVehiclePartner ? renderFields(fieldGroups[2].fields.filter(([key]) => key !== "vehicleType" && key !== "vehicleOwner")) : (
-              <Text style={styles.notice}>You selected a bicycle courier option. Motor vehicle registration, licence and insurance details are not required for this delivery type.</Text>
-            )}
-            {isMotorVehiclePartner ? renderToggleGroup(toggleGroups[0]) : null}
+            {isBicyclePartner
+              ? renderFields(
+                  fieldGroups[2].fields.filter(([key]) => key === "vehicleType" || key === "vehicleOwner"),
+                  { vehicleType: "Bicycle type / model", vehicleOwner: "Bicycle owner full name" },
+                )
+              : renderFields(fieldGroups[2].fields.filter(([key]) => key === "vehicleType" || key === "vehicleOwner"))}
+            <View style={styles.group}>
+              <Text style={styles.label}>
+                {isBicyclePartner ? "Is the bicycle owned by you?" : "Is the vehicle owned by you?"}
+                <Text style={styles.requiredMark}> *</Text>
+              </Text>
+              <View style={styles.chips}>
+                <Pressable
+                  onPress={() => update("vehicleOwnedByApplicant", true)}
+                  style={[styles.chip, form.vehicleOwnedByApplicant === true && styles.chipSelected]}
+                >
+                  <Text style={[styles.chipText, form.vehicleOwnedByApplicant === true && styles.chipTextSelected]}>Yes</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => update("vehicleOwnedByApplicant", false)}
+                  style={[styles.chip, form.vehicleOwnedByApplicant === false && styles.chipSelected]}
+                >
+                  <Text style={[styles.chipText, form.vehicleOwnedByApplicant === false && styles.chipTextSelected]}>No</Text>
+                </Pressable>
+              </View>
+              {form.vehicleOwnedByApplicant === false
+                ? <Text style={styles.muted}>You must upload written permission from the owner before submitting.</Text>
+                : null}
+            </View>
+            {isBicyclePartner
+              ? <Text style={styles.muted}>Bicycle couriers must confirm bicycle ownership or provide the owner's permission, and have a helmet and reflective safety equipment.</Text>
+              : null}
+            {isMotorVehiclePartner
+              ? renderFields(fieldGroups[2].fields.filter(([key]) => !["vehicleType", "vehicleOwner"].includes(key)))
+              : null}
+            {isMotorVehiclePartner ? renderToggleGroup({
+              ...toggleGroups[0],
+              fields: toggleGroups[0].fields.filter(([key]) => key !== "vehicleOwnedByApplicant"),
+            }) : null}
           </View>
         ) : null}
 
         {currentStep === 4 ? (
           <View>
             <Text style={styles.section}>Delivery equipment and experience</Text>
+            {isBicyclePartner
+              ? <Text style={styles.muted}>A helmet and reflective / visibility equipment are required for bicycle courier safety.</Text>
+              : null}
             {renderFields(fieldGroups[3].fields)}
             {renderToggleGroup(toggleGroups[1])}
             <Text style={styles.subsection}>Previous delivery experience</Text>
@@ -667,15 +788,20 @@ export default function DriverApplicationScreen() {
         {currentStep === 6 ? (
           <View>
             <Text style={styles.section}>Supporting documents</Text>
-            <Text style={styles.muted}>Upload PDF, JPEG, PNG or WebP files. Only documents relevant to your delivery type and application category are shown. Items marked required must be supplied before approval.</Text>
+            <Text style={styles.muted}>Upload PDF, JPEG, PNG or WebP files. Only documents relevant to your delivery type and application category are shown. Items marked * are required before you can submit.</Text>
             {visibleDocumentTypes.map((item) => {
               const uploaded = (application.documents || []).filter((document) => document.documentType === item.type);
               return (
                 <View key={item.type} style={styles.uploadCard}>
                   <View style={styles.uploadHeader}>
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.documentName}>{item.label}</Text>
-                      <Text style={styles.muted}>{item.note}</Text>
+                      <Text style={styles.documentName}>
+                        {item.label}
+                        {isDocumentRequired(item.type) ? <Text style={styles.requiredMark}> *</Text> : null}
+                      </Text>
+                      <Text style={styles.muted}>
+                        {isDocumentRequired(item.type) ? "Required before submission" : item.note}
+                      </Text>
                     </View>
                     <Pressable style={styles.uploadButton} onPress={() => uploadDocument(item.type)} disabled={uploadingType === item.type}>
                       {uploadingType === item.type ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.uploadButtonText}>Upload</Text>}
@@ -799,6 +925,8 @@ const styles = StyleSheet.create({
   group: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E2E8F0", borderRadius: 12, padding: 14, marginBottom: 14 },
   field: { marginBottom: 13 },
   label: { color: NAVY, fontSize: 13, fontWeight: "700", marginBottom: 7 },
+  requiredMark: { color: "#DC2626", fontWeight: "900" },
+  requiredLegend: { color: "#475569", fontSize: 12, marginTop: 12 },
   input: { minHeight: 46, borderWidth: 1, borderColor: "#CBD5E1", borderRadius: 9, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: "#FFFFFF", color: NAVY },
   multiline: { minHeight: 90, textAlignVertical: "top" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
