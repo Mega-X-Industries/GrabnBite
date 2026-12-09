@@ -626,8 +626,9 @@ export default function DriverApplicationScreen() {
             <Text style={styles.section}>Vehicle details and compliance</Text>
             {renderOptionGroup(optionGroups.find((group) => group.key === "partnerType"))}
             {isMotorVehiclePartner ? renderOptionGroup(optionGroups.find((group) => group.key === "commercialDeliveryInsurance")) : null}
-            {isMotorVehiclePartner ? renderFields(fieldGroups[2].fields) : (
-              <Text style={styles.notice}>You selected a bicycle courier option. Motor vehicle details and vehicle documents are not required for this delivery type.</Text>
+            {renderFields(fieldGroups[2].fields.filter(([key]) => key === "vehicleType" || key === "vehicleOwner"))}
+            {isMotorVehiclePartner ? renderFields(fieldGroups[2].fields.filter(([key]) => key !== "vehicleType" && key !== "vehicleOwner")) : (
+              <Text style={styles.notice}>You selected a bicycle courier option. Motor vehicle registration, licence and insurance details are not required for this delivery type.</Text>
             )}
             {isMotorVehiclePartner ? renderToggleGroup(toggleGroups[0]) : null}
           </View>
