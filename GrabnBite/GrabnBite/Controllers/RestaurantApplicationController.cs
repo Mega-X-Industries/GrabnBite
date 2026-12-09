@@ -572,58 +572,25 @@ namespace GrabnBite.Controllers
             {
                 ModelState.AddModelError(
                     nameof(request.AveragePreparationTimeMinutes),
-                    "Preparation time must be between 1 and 600 minutes.");
+                    "Preparation time must be between 1 and 600 minutes when provided.");
             }
 
             if (request.MaximumDeliveryDistanceKm is < 0 or > 500)
             {
                 ModelState.AddModelError(
                     nameof(request.MaximumDeliveryDistanceKm),
-                    "Delivery distance must be between 0 and 500 km.");
+                    "Delivery distance must be between 0 and 500 km when provided.");
             }
 
-            var operatingHours = request.OperatingHours
-                ?? new List<RestaurantOperatingHourDraftRequest>();
-
-            if (operatingHours.Count > 7)
+            var operatingHours = request.OperatingHours ?? new List<RestaurantOperatingHourDraftRequest>();
+            if (operatingHours.Count > 7 ||
+                operatingHours.GroupBy(hour => hour.DayOfWeek).Any(group => group.Count() > 1) ||
+                operatingHours.Any(hour => !Enum.IsDefined(hour.DayOfWeek)) ||
+                operatingHours.Any(hour => hour.IsOpen &&
+                    (!hour.OpeningTime.HasValue || !hour.ClosingTime.HasValue ||
+                     hour.OpeningTime >= hour.ClosingTime)))
             {
-                ModelState.AddModelError(
-                    nameof(request.OperatingHours),
-                    "Provide no more than seven operating-hours entries.");
-            }
-            else
-            {
-                var duplicateDays = operatingHours
-                    .GroupBy(hour => hour.DayOfWeek)
-                    .Any(group => group.Count() > 1);
-
-                if (duplicateDays)
-                {
-                    ModelState.AddModelError(
-                        nameof(request.OperatingHours),
-                        "Only one operating-hours entry is allowed per day.");
-                }
-
-                foreach (var hour in operatingHours)
-                {
-                    if (!Enum.IsDefined(hour.DayOfWeek))
-                    {
-                        ModelState.AddModelError(
-                            nameof(request.OperatingHours),
-                            "An operating-hours entry contains an invalid weekday.");
-                        continue;
-                    }
-
-                    if (hour.IsOpen &&
-                        (!hour.OpeningTime.HasValue ||
-                         !hour.ClosingTime.HasValue ||
-                         hour.OpeningTime >= hour.ClosingTime))
-                    {
-                        ModelState.AddModelError(
-                            nameof(request.OperatingHours),
-                            $"Valid opening and closing times are required for {hour.DayOfWeek}.");
-                    }
-                }
+                return BadRequest("Operating hours contain invalid or duplicate entries.");
             }
 
             if (!ModelState.IsValid)
@@ -711,7 +678,7 @@ namespace GrabnBite.Controllers
         }
 
         // POST: api/RestaurantApplication/{id}/submit
-        // Submission is only allowed after all required information is complete.
+        // Submission is allowed with optional application details; email verification remains required.
         [HttpPost("{id:int}/submit")]
         public async Task<IActionResult> SubmitApplication(
             int id,
@@ -736,14 +703,13 @@ namespace GrabnBite.Controllers
                 and not RestaurantApplicationStatus.DocumentsRequired)
                 return Conflict("This application cannot be submitted in its current status.");
 
-            // Restaurant application details, operating hours, documents and banking information
-            // are optional at initial submission. The applicant's account email must still be verified.
+            // Application fields, operating hours, documents and banking details are optional
+            // at submission. Account email verification remains an account-level prerequisite.
             if (!application.User.IsEmailVerified)
             {
                 return BadRequest(new
                 {
-                    message = "Verify your account email address before submitting your application.",
-                    missingItems = new[] { "Verify your account email address" }
+                    message = "Verify your account email address before submitting your application."
                 });
             }
 
@@ -809,10 +775,10 @@ namespace GrabnBite.Controllers
         [StringLength(30)]
         public string? RestaurantContactNumber { get; set; }
 
-        [EmailAddress, StringLength(254)]
+        [StringLength(254)]
         public string? BusinessEmail { get; set; }
 
-        [Url, StringLength(500)]
+        [StringLength(500)]
         public string? WebsiteOrSocialMediaUrl { get; set; }
 
         [StringLength(200)]
@@ -824,7 +790,7 @@ namespace GrabnBite.Controllers
         [StringLength(30)]
         public string? RepresentativeMobileNumber { get; set; }
 
-        [EmailAddress, StringLength(254)]
+        [StringLength(254)]
         public string? RepresentativeEmail { get; set; }
 
         public bool? HasAuthorityToRepresent { get; set; }
