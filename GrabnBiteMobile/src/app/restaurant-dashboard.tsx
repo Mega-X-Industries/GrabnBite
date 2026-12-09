@@ -3,6 +3,7 @@ import {useCallback, useEffect, useState, useRef} from "react";
 
 import {
   ActivityIndicator,
+  Alert,
   Image,
   Pressable,
   RefreshControl,
@@ -18,6 +19,9 @@ import { AppThemeColors, useThemePreference } from "../context/ThemeContext";
 import { Layout, Radius, Spacing, Typography } from "../constants/designSystem";
 import {
   getRestaurantOrders,
+  acceptRestaurantOrder,
+  prepareRestaurantOrder,
+  readyRestaurantOrder,
   RestaurantOrder,
 } from "../services/restaurantOrderService";
 import { getMyRestaurant } from "../services/restaurantService";
@@ -43,6 +47,7 @@ export default function RestaurantDashboardScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [settingsVisible, setSettingsVisible] = useState(false);
+  const [updatingOrderId, setUpdatingOrderId] = useState<number | null>(null);
 
   // EFFECTS / CALLBACK HOOKS
   useEffect(() => {
@@ -113,6 +118,43 @@ export default function RestaurantDashboardScreen() {
     await loadOrders();
   };
 
+  const updateOrderStatus = async (order: RestaurantOrder) => {
+    if (!token || updatingOrderId !== null) return;
+
+    const nextAction = {
+      PENDING: {
+        update: acceptRestaurantOrder,
+        successMessage: "Order accepted. You can now start preparing it.",
+      },
+      ACCEPTED: {
+        update: prepareRestaurantOrder,
+        successMessage: "Order marked as preparing.",
+      },
+      PREPARING: {
+        update: readyRestaurantOrder,
+        successMessage: "Order marked as ready for pickup. Drivers can now be assigned.",
+      },
+    }[order.status];
+
+    if (!nextAction) return;
+
+    setUpdatingOrderId(order.orderId);
+    try {
+      await nextAction.update(order.orderId, token);
+      await loadOrders();
+      Alert.alert("Order updated", nextAction.successMessage);
+    } catch (error) {
+      logAppError(`Updating order #${order.orderId}`, error);
+      showError(getUserFacingError(error, {
+        title: "We couldn't update this order",
+        message: "The order status could not be changed. Please refresh the orders and try again.",
+        actionLabel: "Try again",
+      }), () => { void updateOrderStatus(order); });
+    } finally {
+      setUpdatingOrderId(null);
+    }
+  };
+
   const pendingOrders = sortOrdersNewestFirst(orders.filter((order) => order.status === "PENDING"));
 
   const acceptedOrders = sortOrdersNewestFirst(orders.filter((order) => order.status === "ACCEPTED"));
@@ -177,7 +219,7 @@ export default function RestaurantDashboardScreen() {
       >
         <View style={styles.welcomeBlock}>
           <Text style={[styles.welcomeTitle, { color: colors.text }]}>Order overview</Text>
-          <Text style={[styles.welcomeSubtitle, { color: colors.textSecondary }]}>A read-only view of your current orders.</Text>
+          <Text style={[styles.welcomeSubtitle, { color: colors.textSecondary }]}>Manage incoming orders and update their preparation status.</Text>
         </View>
         <View style={styles.summaryRow}>
           <SummaryCard label="New Orders" value={pendingOrders.length} colors={colors} />
@@ -190,18 +232,24 @@ export default function RestaurantDashboardScreen() {
           title="New Orders"
           colors={colors}
           orders={pendingOrders}
+          updatingOrderId={updatingOrderId}
+          onUpdateStatus={updateOrderStatus}
         />
 
         <OrderSection
           title="Accepted"
           colors={colors}
           orders={acceptedOrders}
+          updatingOrderId={updatingOrderId}
+          onUpdateStatus={updateOrderStatus}
         />
 
         <OrderSection
           title="Preparing"
           colors={colors}
           orders={preparingOrders}
+          updatingOrderId={updatingOrderId}
+          onUpdateStatus={updateOrderStatus}
         />
 
         <OrderSection
@@ -241,10 +289,14 @@ function OrderSection({
   title,
   orders,
   colors,
+  updatingOrderId,
+  onUpdateStatus,
 }: {
   title: string;
   orders: RestaurantOrder[];
   colors: ThemeColors;
+  updatingOrderId: number | null;
+  onUpdateStatus: (order: RestaurantOrder) => void;
 }) {
   return (
     <View style={styles.section}>
@@ -310,6 +362,30 @@ function OrderSection({
                 R{order.totalAmount.toFixed(2)}
               </Text>
             </View>
+
+            {order.status === "PENDING" || order.status === "ACCEPTED" || order.status === "PREPARING" ? (
+              <Pressable
+                accessibilityRole="button"
+                disabled={updatingOrderId !== null}
+                onPress={() => onUpdateStatus(order)}
+                style={[
+                  styles.orderActionButton,
+                  updatingOrderId !== null && updatingOrderId !== order.orderId && styles.orderActionButtonDisabled,
+                ]}
+              >
+                {updatingOrderId === order.orderId ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.orderActionButtonText}>
+                    {order.status === "PENDING"
+                      ? "Accept Order"
+                      : order.status === "ACCEPTED"
+                        ? "Start Preparing"
+                        : "Mark Ready for Pickup"}
+                  </Text>
+                )}
+              </Pressable>
+            ) : null}
 
             {order.status === "READY_FOR_PICKUP" ? (
               <View style={styles.readyMessage}>
@@ -598,6 +674,25 @@ const styles = StyleSheet.create({
   totalAmount: {
     color: NAVY,
     fontSize: 17,
+    fontWeight: "800",
+  },
+
+  orderActionButton: {
+    marginTop: 16,
+    minHeight: 46,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 10,
+    backgroundColor: ORANGE,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  orderActionButtonDisabled: {
+    opacity: 0.55,
+  },
+  orderActionButtonText: {
+    color: "#FFFFFF",
+    fontSize: 14,
     fontWeight: "800",
   },
 
