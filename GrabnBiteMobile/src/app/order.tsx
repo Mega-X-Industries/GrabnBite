@@ -14,6 +14,7 @@ import { useErrorFeedback } from "../context/ErrorFeedbackContext";
 import { getUserFacingError, logAppError } from "../services/errorHandler";
 import { apiRequest } from "../services/api";
 import { AppThemeColors, useThemePreference } from "../context/ThemeContext";
+import DeliveryRouteMap from "../components/DeliveryRouteMap";
 
 interface OrderItem {
   orderItemId: number;
@@ -32,6 +33,11 @@ interface Order {
   userId: number;
   restaurantId: number;
   deliveryAddressId: number;
+  deliveryId?: number | null;
+  restaurantLatitude?: number;
+  restaurantLongitude?: number;
+  deliveryLatitude?: number;
+  deliveryLongitude?: number;
   paymentStatus?: string | null;
   paymentMethod?: string | null;
   orderItems: OrderItem[];
@@ -357,6 +363,25 @@ export default function OrderScreen() {
           <Text style={styles.deliverySubtext}>
             Your selected delivery address
           </Text>
+
+          {typeof order.restaurantLatitude === "number" &&
+           typeof order.restaurantLongitude === "number" &&
+           typeof order.deliveryLatitude === "number" &&
+           typeof order.deliveryLongitude === "number" ? (
+            <View style={{ marginTop: 16 }}>
+              <Text style={[styles.sectionTitle, { marginBottom: 12 }]}>Pickup and Drop-off Map</Text>
+              <DeliveryRouteMap
+                pickup={{
+                  latitude: order.restaurantLatitude,
+                  longitude: order.restaurantLongitude,
+                }}
+                dropoff={{
+                  latitude: order.deliveryLatitude,
+                  longitude: order.deliveryLongitude,
+                }}
+              />
+            </View>
+          ) : null}
         </View>
 
         {paymentFailed ? (
