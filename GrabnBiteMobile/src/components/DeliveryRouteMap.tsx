@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { WebView } from "react-native-webview";
 
 type Coordinate = {
@@ -116,14 +116,29 @@ export default function DeliveryRouteMap({
 
   return (
     <View style={[styles.container, { height }]}>
-      <WebView
-        originWhitelist={["*"]}
-        source={{ html }}
-        javaScriptEnabled
-        domStorageEnabled
-        scrollEnabled={false}
-        style={styles.webView}
-      />
+      {Platform.OS === "web" ? (
+        React.createElement("iframe", {
+          title: "Delivery route map",
+          srcDoc: html,
+          style: {
+            width: "100%",
+            height: "100%",
+            border: 0,
+            display: "block",
+          },
+          loading: "lazy",
+          referrerPolicy: "no-referrer",
+        } as any)
+      ) : (
+        <WebView
+          originWhitelist={["*"]}
+          source={{ html }}
+          javaScriptEnabled
+          domStorageEnabled
+          scrollEnabled={false}
+          style={styles.webView}
+        />
+      )}
     </View>
   );
 }
