@@ -606,7 +606,7 @@ export default function DriverApplicationScreen() {
         };
         setCurrentStep(stepForMissingItem(firstMissingItem));
         setShowSubmitConfirmation(false);
-        setError("Please complete the following items before submitting:\\n• " + missing.join("\\n• "));
+        setError("Please complete the following items before submitting:\n• " + missing.join("\n• "));
       } else {
         logAppError("Submitting the driver application", requestError);
         showError(getUserFacingError(requestError, {
