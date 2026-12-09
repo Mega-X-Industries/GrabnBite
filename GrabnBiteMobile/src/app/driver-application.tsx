@@ -191,6 +191,17 @@ const documentTypes: { type: DriverDocumentType; label: string; note: string }[]
   { type: "BankConfirmation", label: "Bank confirmation letter / statement", note: "Required" },
 ];
 
+const applicationSteps = [
+  "Personal information",
+  "Partner and business information",
+  "Residential address and service area",
+  "Vehicle details and compliance",
+  "Delivery equipment and experience",
+  "Banking and emergency contact",
+  "Supporting documents",
+  "Policies, declarations and signature",
+];
+
 const initialForm: Record<string, any> = {
   acknowledgedDeliveryPartnerAgreement: false,
   acknowledgedCollectionProcedures: false,
@@ -233,12 +244,66 @@ export default function DriverApplicationScreen() {
   const [uploadingType, setUploadingType] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [showSubmitConfirmation, setShowSubmitConfirmation] = useState(false);
+  const [currentStep, setCurrentStep] = useState(0);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [policies, setPolicies] = useState<PublishedPolicyDocument[]>([]);
   const [acknowledgedPolicyIds, setAcknowledgedPolicyIds] = useState<number[]>([]);
   const [viewedPolicyIds, setViewedPolicyIds] = useState<number[]>([]);
   const [policiesError, setPoliciesError] = useState("");
+  const isMotorVehiclePartner = ["Motorcycle courier", "Scooter courier", "Private motor vehicle courier", "Other"].includes(String(form.partnerType ?? ""));
+  const isBusinessApplicant = ["Registered delivery business", "Fleet owner", "Company representative"].includes(String(form.applyingAs ?? ""));
+  const visibleDocumentTypes = documentTypes.filter((item) => {
+    if (item.type === "DriversLicence") return isMotorVehiclePartner;
+    if (item.type === "ProfessionalDrivingPermit") return isMotorVehiclePartner && Boolean(form.requiresProfessionalDrivingPermit);
+    if (item.type === "BusinessRegistration") return isBusinessApplicant;
+    if (["VehicleRegistrationCertificate", "VehicleLicence", "ProofOfInsurance"].includes(item.type)) return isMotorVehiclePartner;
+    if (item.type === "RoadworthinessCertificate") return isMotorVehiclePartner && Boolean(form.requiresRoadworthiness);
+    if (item.type === "ThirdPartyVehiclePermission") return isMotorVehiclePartner && form.vehicleOwnedByApplicant === false;
+    return true;
+  });
+
+  const renderFields = (fields: readonly (readonly [string, string])[]) => fields.map(([key, label]) => (
+    <View key={key} style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
+      <TextInput
+        style={styles.input}
+        value={String(form[key] ?? "")}
+        onChangeText={(value) => update(key, value)}
+        placeholder={label}
+        placeholderTextColor="#94A3B8"
+        autoCapitalize={key.toLowerCase().includes("email") ? "none" : "sentences"}
+        keyboardType={key.toLowerCase().includes("number") || key === "vehicleYear" || key === "postalCode" || key === "branchCode" ? "numeric" : "default"}
+        secureTextEntry={key === "bankAccountNumber"}
+      />
+    </View>
+  ));
+
+  const renderOptionGroup = (group: (typeof optionGroups)[number] | undefined) => group ? (
+    <View key={group.key} style={styles.group}>
+      <Text style={styles.label}>{group.label}</Text>
+      <View style={styles.chips}>
+        {group.values.map((value) => (
+          <Pressable key={value} onPress={() => update(group.key, value)} style={[styles.chip, form[group.key] === value && styles.chipSelected]}>
+            <Text style={[styles.chipText, form[group.key] === value && styles.chipTextSelected]}>{value}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  ) : null;
+
+  const renderToggleGroup = (group: (typeof toggleGroups)[number]) => (
+    <View key={group.title} style={styles.group}>
+      <Text style={styles.subsection}>{group.title}</Text>
+      {group.fields.map(([key, label]) => (
+        <Pressable key={key} style={styles.toggleRow} onPress={() => update(key, !Boolean(form[key]))}>
+          <View style={[styles.checkbox, form[key] && styles.checkboxSelected]}>{form[key] ? <Text style={styles.checkmark}>✓</Text> : null}</View>
+          <Text style={styles.toggleLabel}>{label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+
 
   const loadApplication = useCallback(async () => {
     if (!token) return;
@@ -370,6 +435,20 @@ export default function DriverApplicationScreen() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleContinue = async () => {
+    if (saving || submitting) return;
+    const saved = await saveDraft(false);
+    if (saved) {
+      setCurrentStep((step) => Math.min(7, step + 1));
+      setError("");
+    }
+  };
+
+  const handlePrevious = () => {
+    setError("");
+    setCurrentStep((step) => Math.max(0, step - 1));
   };
 
   const uploadDocument = async (documentType: DriverDocumentType) => {
@@ -504,174 +583,189 @@ export default function DriverApplicationScreen() {
         <Text style={styles.subtitle}>Reference: {application.applicationReference} · Complete the form and upload your supporting documents. Your application must be approved before you can accept deliveries.</Text>
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <View style={styles.pageHeader}>
+          <Text style={styles.stepProgress}>Step {currentStep + 1} of 8 · {applicationSteps[currentStep]}</Text>
+          <View style={styles.progressTrack}>
+            <View style={[styles.progressFill, { width: `${((currentStep + 1) / 8) * 100}%` }]} />
+          </View>
+          <Text style={styles.helper}>Complete one section at a time. Your progress is saved when you continue, and you can return to previous sections.</Text>
+        </View>
+
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {notice ? <Text style={styles.notice}>{notice}</Text> : null}
         {application.documentsRequestedMessage ? <Text style={styles.notice}>Additional information requested by GrubnBite: {application.documentsRequestedMessage}</Text> : null}
         {application.rejectionReason ? <Text style={styles.error}>{application.rejectionReason}</Text> : null}
 
-        <Text style={styles.section}>Delivery partner category</Text>
-        {optionGroups.map((group) => (
-          <View key={group.key} style={styles.group}>
-            <Text style={styles.label}>{group.label}</Text>
-            <View style={styles.chips}>
-              {group.values.map((value) => (
-                <Pressable key={value} onPress={() => update(group.key, value)} style={[styles.chip, form[group.key] === value && styles.chipSelected]}>
-                  <Text style={[styles.chipText, form[group.key] === value && styles.chipTextSelected]}>{value}</Text>
-                </Pressable>
-              ))}
-            </View>
+        {currentStep === 0 ? (
+          <View>
+            <Text style={styles.section}>Personal information</Text>
+            {renderFields(fieldGroups[0].fields.filter(([key]) => !["residentialAddress", "suburbOrTownship", "cityOrTown", "province", "postalCode"].includes(key)))}
           </View>
-        ))}
-
-        {fieldGroups.map((group) => (
-          <View key={group.title}>
-            <Text style={styles.section}>{group.title}</Text>
-            {group.fields.map(([key, label]) => (
-              <View key={key} style={styles.field}>
-                <Text style={styles.label}>{label}</Text>
-                <TextInput
-                  style={styles.input}
-                  value={String(form[key] ?? "")}
-                  onChangeText={(value) => update(key, value)}
-                  placeholder={label}
-                  placeholderTextColor="#94A3B8"
-                  autoCapitalize={key.toLowerCase().includes("email") ? "none" : "sentences"}
-                  keyboardType={key.toLowerCase().includes("number") || key === "vehicleYear" || key === "postalCode" || key === "branchCode" ? "numeric" : "default"}
-                  secureTextEntry={key === "bankAccountNumber"}
-                />
-              </View>
-            ))}
-            {group.title === "6. Banking and payment details" && application.maskedAccountNumber ? (
-              <Text style={styles.muted}>An encrypted bank account is already on file. Leave the account number blank to keep it unchanged.</Text>
-            ) : null}
-          </View>
-        ))}
-
-        <Text style={styles.section}>Vehicle and eligibility declarations</Text>
-        {toggleGroups.map((group) => (
-          <View key={group.title} style={styles.group}>
-            <Text style={styles.subsection}>{group.title}</Text>
-            {group.fields.map(([key, label]) => (
-              <Pressable key={key} style={styles.toggleRow} onPress={() => update(key, !Boolean(form[key]))}>
-                <View style={[styles.checkbox, form[key] && styles.checkboxSelected]}>{form[key] ? <Text style={styles.checkmark}>✓</Text> : null}</View>
-                <Text style={styles.toggleLabel}>{label}</Text>
-              </Pressable>
-            ))}
-          </View>
-        ))}
-
-        <Text style={styles.section}>10. Required supporting documents</Text>
-        <Text style={styles.muted}>Upload PDF, JPEG, PNG or WebP files. Maximum file size is controlled by the platform. Some documents apply only to certain vehicle or business types.</Text>
-        {documentTypes.map((item) => {
-          const uploaded = (application.documents || []).filter((document) => document.documentType === item.type);
-          return (
-            <View key={item.type} style={styles.uploadCard}>
-              <View style={styles.uploadHeader}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.documentName}>{item.label}</Text>
-                  <Text style={styles.muted}>{item.note}</Text>
-                </View>
-                <Pressable style={styles.uploadButton} onPress={() => uploadDocument(item.type)} disabled={uploadingType === item.type}>
-                  {uploadingType === item.type ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.uploadButtonText}>Upload</Text>}
-                </Pressable>
-              </View>
-              {uploaded.map((document) => (
-                <View key={document.driverApplicationDocumentId} style={styles.documentRow}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.documentName}>{document.originalFileName}</Text>
-                    <Text style={styles.muted}>Review: {document.verificationStatus}</Text>
-                  </View>
-                  {document.verificationStatus === "Pending" ? (
-                    <Pressable onPress={() => removeDocument(document.driverApplicationDocumentId)}><Text style={styles.removeText}>Remove</Text></Pressable>
-                  ) : null}
-                </View>
-              ))}
-            </View>
-          );
-        })}
-
-        <Text style={styles.section}>11. Current GrubnBite policies</Text>
-        <Text style={styles.muted}>
-          Open each published policy document, read it carefully, then tick the acknowledgement for that exact version. Your acknowledgements and policy version numbers are recorded with this application.
-        </Text>
-        {policiesError ? <Text style={styles.error}>{policiesError}</Text> : null}
-        {policies.length === 0 && !policiesError ? (
-          <Text style={styles.muted}>There are currently no published policy documents requiring acknowledgement.</Text>
         ) : null}
-        {policies.map((policy) => {
-          const acknowledged = acknowledgedPolicyIds.includes(policy.policyDocumentId);
-          return (
-            <View key={policy.policyDocumentId} style={styles.uploadCard}>
-              <Text style={styles.documentName}>{policy.title}</Text>
-              <Text style={styles.muted}>Version {policy.version}</Text>
-              {policy.description ? <Text style={styles.body}>{policy.description}</Text> : null}
-              <Pressable
-                style={styles.uploadButton}
-                onPress={() => {
-                  setViewedPolicyIds((current) => current.includes(policy.policyDocumentId)
-                    ? current
-                    : [...current, policy.policyDocumentId]);
-                  router.push({ pathname: "/policy-reader", params: { id: String(policy.policyDocumentId) } });
-                }}
-              >
-                <Text style={styles.uploadButtonText}>OPEN AND READ POLICY</Text>
-              </Pressable>
-              <Pressable
-                style={styles.toggleRow}
-                disabled={!viewedPolicyIds.includes(policy.policyDocumentId)}
-                onPress={() => setAcknowledgedPolicyIds((current) =>
-                  acknowledged
-                    ? current.filter((id) => id !== policy.policyDocumentId)
-                    : [...current, policy.policyDocumentId],
-                )}
-              >
-                <View style={[styles.checkbox, acknowledged && styles.checkboxSelected]}>
-                  {acknowledged ? <Text style={styles.checkmark}>✓</Text> : null}
-                </View>
-                <Text style={styles.toggleLabel}>I have read and agree to this policy, version {policy.version}.</Text>
-              </Pressable>
-            </View>
-          );
-        })}
 
-        <Text style={styles.muted}>Submitting this application does not guarantee acceptance. The application will remain pending until reviewed and approved by GrubnBite.</Text>
-        <Pressable style={[styles.primaryButton, (saving || submitting) && styles.disabled]} onPress={() => void saveDraft()} disabled={saving || submitting}>
-          {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>SAVE APPLICATION DRAFT</Text>}
-        </Pressable>
-        {showSubmitConfirmation ? (
-          <View style={styles.confirmationCard}>
-            <Text style={styles.confirmationText}>
-              Submit your completed delivery partner application for administrator review? You will not be able to edit it unless the administrator requests additional information.
-            </Text>
-            <View style={styles.confirmationActions}>
-              <Pressable
-                style={styles.cancelSubmitButton}
-                onPress={() => setShowSubmitConfirmation(false)}
-                disabled={saving || submitting}
-              >
-                <Text style={styles.cancelSubmitText}>CANCEL</Text>
-              </Pressable>
-              <Pressable
-                style={[styles.confirmSubmitButton, (saving || submitting) && styles.disabled]}
-                onPress={() => {
-                  setShowSubmitConfirmation(false);
-                  void handleSubmit();
-                }}
-                disabled={saving || submitting}
-              >
-                {submitting ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>CONFIRM SUBMISSION</Text>}
-              </Pressable>
-            </View>
+        {currentStep === 1 ? (
+          <View>
+            <Text style={styles.section}>Partner and business information</Text>
+            <Text style={styles.muted}>Choose whether you are applying as an individual or on behalf of a delivery business. Complete the business details that apply to you.</Text>
+            {renderOptionGroup(optionGroups.find((group) => group.key === "applyingAs"))}
+            {renderFields(fieldGroups[1].fields)}
           </View>
-        ) : (
-          <Pressable
-            style={[styles.submitButton, (saving || submitting) && styles.disabled]}
-            onPress={() => setShowSubmitConfirmation(true)}
-            disabled={saving || submitting}
-          >
-            <Text style={styles.primaryButtonText}>SUBMIT FOR APPROVAL</Text>
+        ) : null}
+
+        {currentStep === 2 ? (
+          <View>
+            <Text style={styles.section}>Residential address and service area</Text>
+            {renderFields(fieldGroups[0].fields.filter(([key]) => ["residentialAddress", "suburbOrTownship", "cityOrTown", "province", "postalCode"].includes(key)))}
+            <Text style={styles.subsection}>Preferred delivery area and availability</Text>
+            {renderFields(fieldGroups[4].fields)}
+          </View>
+        ) : null}
+
+        {currentStep === 3 ? (
+          <View>
+            <Text style={styles.section}>Vehicle details and compliance</Text>
+            {renderOptionGroup(optionGroups.find((group) => group.key === "partnerType"))}
+            {isMotorVehiclePartner ? renderOptionGroup(optionGroups.find((group) => group.key === "commercialDeliveryInsurance")) : null}
+            {isMotorVehiclePartner ? renderFields(fieldGroups[2].fields) : (
+              <Text style={styles.notice}>You selected a bicycle courier option. Motor vehicle details and vehicle documents are not required for this delivery type.</Text>
+            )}
+            {isMotorVehiclePartner ? renderToggleGroup(toggleGroups[0]) : null}
+          </View>
+        ) : null}
+
+        {currentStep === 4 ? (
+          <View>
+            <Text style={styles.section}>Delivery equipment and experience</Text>
+            {renderFields(fieldGroups[3].fields)}
+            {renderToggleGroup(toggleGroups[1])}
+            <Text style={styles.subsection}>Previous delivery experience</Text>
+            {renderFields(fieldGroups[7].fields)}
+            {renderToggleGroup(toggleGroups[2])}
+          </View>
+        ) : null}
+
+        {currentStep === 5 ? (
+          <View>
+            <Text style={styles.section}>Banking and payment details</Text>
+            {renderFields(fieldGroups[5].fields)}
+            {application.maskedAccountNumber ? <Text style={styles.muted}>An encrypted bank account is already on file. Leave the account number blank to keep it unchanged.</Text> : null}
+            <Text style={styles.section}>Emergency contact</Text>
+            {renderFields(fieldGroups[6].fields)}
+          </View>
+        ) : null}
+
+        {currentStep === 6 ? (
+          <View>
+            <Text style={styles.section}>Supporting documents</Text>
+            <Text style={styles.muted}>Upload PDF, JPEG, PNG or WebP files. Only documents relevant to your delivery type and application category are shown. Items marked required must be supplied before approval.</Text>
+            {visibleDocumentTypes.map((item) => {
+              const uploaded = (application.documents || []).filter((document) => document.documentType === item.type);
+              return (
+                <View key={item.type} style={styles.uploadCard}>
+                  <View style={styles.uploadHeader}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.documentName}>{item.label}</Text>
+                      <Text style={styles.muted}>{item.note}</Text>
+                    </View>
+                    <Pressable style={styles.uploadButton} onPress={() => uploadDocument(item.type)} disabled={uploadingType === item.type}>
+                      {uploadingType === item.type ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.uploadButtonText}>Upload</Text>}
+                    </Pressable>
+                  </View>
+                  {uploaded.map((document) => (
+                    <View key={document.driverApplicationDocumentId} style={styles.documentRow}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.documentName}>{document.originalFileName}</Text>
+                        <Text style={styles.muted}>Review: {document.verificationStatus}</Text>
+                      </View>
+                      {document.verificationStatus === "Pending" ? (
+                        <Pressable onPress={() => removeDocument(document.driverApplicationDocumentId)}><Text style={styles.removeText}>Remove</Text></Pressable>
+                      ) : null}
+                    </View>
+                  ))}
+                </View>
+              );
+            })}
+          </View>
+        ) : null}
+
+        {currentStep === 7 ? (
+          <View>
+            <Text style={styles.section}>Policies, declarations and electronic signature</Text>
+            <Text style={styles.muted}>Open each current policy, read it, then acknowledge the exact version. Your acknowledgement is recorded with this application.</Text>
+            {policiesError ? <Text style={styles.error}>{policiesError}</Text> : null}
+            {policies.length === 0 && !policiesError ? <Text style={styles.muted}>There are currently no published policy documents requiring acknowledgement.</Text> : null}
+            {policies.map((policy) => {
+              const acknowledged = acknowledgedPolicyIds.includes(policy.policyDocumentId);
+              return (
+                <View key={policy.policyDocumentId} style={styles.uploadCard}>
+                  <Text style={styles.documentName}>{policy.title}</Text>
+                  <Text style={styles.muted}>Version {policy.version}</Text>
+                  {policy.description ? <Text style={styles.body}>{policy.description}</Text> : null}
+                  <Pressable
+                    style={styles.uploadButton}
+                    onPress={() => {
+                      setViewedPolicyIds((current) => current.includes(policy.policyDocumentId) ? current : [...current, policy.policyDocumentId]);
+                      router.push({ pathname: "/policy-reader", params: { id: String(policy.policyDocumentId) } });
+                    }}
+                  >
+                    <Text style={styles.uploadButtonText}>OPEN AND READ POLICY</Text>
+                  </Pressable>
+                  <Pressable
+                    style={styles.toggleRow}
+                    disabled={!viewedPolicyIds.includes(policy.policyDocumentId)}
+                    onPress={() => setAcknowledgedPolicyIds((current) => acknowledged
+                      ? current.filter((id) => id !== policy.policyDocumentId)
+                      : [...current, policy.policyDocumentId])}
+                  >
+                    <View style={[styles.checkbox, acknowledged && styles.checkboxSelected]}>{acknowledged ? <Text style={styles.checkmark}>✓</Text> : null}</View>
+                    <Text style={styles.toggleLabel}>I have read and agree to this policy, version {policy.version}.</Text>
+                  </Pressable>
+                </View>
+              );
+            })}
+            {renderToggleGroup(toggleGroups[3])}
+            {renderToggleGroup(toggleGroups[4])}
+            <Text style={styles.subsection}>Electronic signature</Text>
+            {renderFields(fieldGroups[8].fields)}
+            <Text style={styles.muted}>Submitting does not guarantee acceptance. Your application will be reviewed by GrubnBite before you can accept deliveries.</Text>
+          </View>
+        ) : null}
+
+        <View style={styles.stepActions}>
+          {currentStep > 0 ? (
+            <Pressable style={styles.secondaryButton} onPress={handlePrevious} disabled={saving || submitting}>
+              <Text style={styles.secondaryText}>BACK</Text>
+            </Pressable>
+          ) : null}
+          <Pressable style={[styles.primaryButton, (saving || submitting) && styles.disabled]} onPress={() => void saveDraft()} disabled={saving || submitting}>
+            {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>SAVE DRAFT</Text>}
           </Pressable>
-        )}
+          {currentStep < 7 ? (
+            <Pressable style={[styles.submitButton, (saving || submitting) && styles.disabled]} onPress={() => void handleContinue()} disabled={saving || submitting}>
+              {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>SAVE AND CONTINUE</Text>}
+            </Pressable>
+          ) : showSubmitConfirmation ? (
+            <View style={styles.confirmationCard}>
+              <Text style={styles.confirmationText}>Submit your completed delivery partner application for administrator review? You will not be able to edit it unless the administrator requests additional information.</Text>
+              <View style={styles.confirmationActions}>
+                <Pressable style={styles.cancelSubmitButton} onPress={() => setShowSubmitConfirmation(false)} disabled={saving || submitting}>
+                  <Text style={styles.cancelSubmitText}>CANCEL</Text>
+                </Pressable>
+                <Pressable
+                  style={[styles.confirmSubmitButton, (saving || submitting) && styles.disabled]}
+                  onPress={() => { setShowSubmitConfirmation(false); void handleSubmit(); }}
+                  disabled={saving || submitting}
+                >
+                  {submitting ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>CONFIRM SUBMISSION</Text>}
+                </Pressable>
+              </View>
+            </View>
+          ) : (
+            <Pressable style={[styles.submitButton, (saving || submitting) && styles.disabled]} onPress={() => setShowSubmitConfirmation(true)} disabled={saving || submitting}>
+              <Text style={styles.primaryButtonText}>SUBMIT FOR APPROVAL</Text>
+            </Pressable>
+          )}
+        </View>
       </ScrollView>
     </View>
   );
@@ -680,6 +774,12 @@ export default function DriverApplicationScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "#F8FAFC" },
   header: { backgroundColor: NAVY, paddingHorizontal: 20, paddingTop: 52, paddingBottom: 22 },
+  pageHeader: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E2E8F0", borderRadius: 12, padding: 15, marginBottom: 14 },
+  stepProgress: { color: NAVY, fontSize: 15, fontWeight: "800" },
+  progressTrack: { height: 7, backgroundColor: "#E2E8F0", borderRadius: 8, overflow: "hidden", marginTop: 12 },
+  progressFill: { height: 7, backgroundColor: ORANGE, borderRadius: 8 },
+  helper: { color: MUTED, fontSize: 12, lineHeight: 18, marginTop: 10 },
+  stepActions: { gap: 10, marginTop: 12 },
   back: { color: "#FDBA74", fontWeight: "700", marginBottom: 14 },
   title: { color: "#FFFFFF", fontSize: 24, fontWeight: "800" },
   subtitle: { color: "#CBD5E1", fontSize: 13, lineHeight: 19, marginTop: 7 },
