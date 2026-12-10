@@ -12,8 +12,8 @@ interface RouteCoordinate {
   longitude: number;
 }
 
-export function useRoutePlanner() {
-  const [stops, setStops] = useState<MapMarkerData[]>([]);
+export function useRoutePlanner(initialDestination?: MapMarkerData) {
+  const [stops, setStops] = useState<MapMarkerData[]>(() => initialDestination ? [initialDestination] : []);
   const [routeOrigin, setRouteOrigin] = useState<RouteCoordinate | null>(null);
   const [roadRoute, setRoadRoute] = useState<DrivingRouteResult | null>(null);
   const [routeStatus, setRouteStatus] = useState('Search for a destination to plan your route.');

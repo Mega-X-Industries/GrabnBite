@@ -31,7 +31,7 @@ function formatDuration(seconds: number): string {
     : `${minutes} min`;
 }
 
-export default function MapScreen() {
+export default function MapScreen({ initialDestination }: { initialDestination?: MapMarkerData }) {
   const mapRef = useRef<MapView | null>(null);
   const [mapReady, setMapReady] = useState(false);
   const [selectedMarkerId, setSelectedMarkerId] = useState<string | null>(null);
@@ -50,7 +50,7 @@ export default function MapScreen() {
     addStop,
     removeStop,
     rerouteFromCurrentLocation,
-  } = useRoutePlanner();
+  } = useRoutePlanner(initialDestination);
 
   const navigation = useNavigationTracking(roadRoute, rerouteFromCurrentLocation);
   const selectedMarker = stops.find((stop) => stop.id === selectedMarkerId);
@@ -117,7 +117,7 @@ export default function MapScreen() {
         contentContainerStyle={styles.headerContent}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.title}>StandaloneMap</Text>
+        <Text style={styles.title}>{initialDestination ? 'Delivery navigation' : 'StandaloneMap'}</Text>
         <Text style={styles.status}>
           {selectedMarker
             ? `${selectedMarker.title} selected`
@@ -148,7 +148,9 @@ export default function MapScreen() {
           </View>
         </View>
 
-        <Text style={styles.sectionTitle}>Find a place to add</Text>
+        {!initialDestination && (
+          <>
+<Text style={styles.sectionTitle}>Find a place to add</Text>
         <View style={styles.searchRow}>
           <TextInput
             value={searchQuery}
@@ -190,7 +192,12 @@ export default function MapScreen() {
         ))}
         <Text style={styles.attribution}>Place search: Photon · © OpenStreetMap contributors · Routing: OSRM.</Text>
 
-        <View style={styles.stopsHeading}>
+                  </>
+        )}
+
+        {!initialDestination && (
+          <>
+<View style={styles.stopsHeading}>
           <Text style={styles.sectionTitle}>Your destinations ({stops.length})</Text>
           <Text style={styles.stopsHint}>Added in travel order</Text>
         </View>
@@ -228,6 +235,8 @@ export default function MapScreen() {
         >
           <Text style={styles.fullRouteButtonText}>Show full route</Text>
         </Pressable>
+                  </>
+        )}
         <RouteDirections
           instructions={roadRoute?.instructions || []}
           onSelectInstruction={focusInstruction}

@@ -51,6 +51,8 @@ type Delivery = {
     city?: string;
     province?: string;
     postalCode?: string;
+    latitude?: number | null;
+    longitude?: number | null;
   };
 
   items?: {
@@ -577,6 +579,34 @@ export default function DriverDashboard() {
                 R{Number(activeDelivery.totalAmount).toFixed(2)}
               </Text>
             </View>
+
+            <TouchableOpacity
+              style={styles.primaryButton}
+              onPress={() => router.push({
+                pathname: "/driver-navigation",
+                params: {
+                  deliveryId: String(activeDelivery.deliveryId),
+                  status: activeDelivery.status,
+                  restaurantName: activeDelivery.restaurant?.name || "Restaurant",
+                  restaurantAddress: activeDelivery.restaurant?.address || "",
+                  restaurantLatitude: String(activeDelivery.restaurant?.latitude ?? ""),
+                  restaurantLongitude: String(activeDelivery.restaurant?.longitude ?? ""),
+                  deliveryAddress: [
+                    activeDelivery.deliveryAddress?.label,
+                    activeDelivery.deliveryAddress?.streetAddress,
+                    activeDelivery.deliveryAddress?.city,
+                    activeDelivery.deliveryAddress?.province,
+                    activeDelivery.deliveryAddress?.postalCode,
+                  ].filter(Boolean).join(", "),
+                  deliveryLatitude: String(activeDelivery.deliveryAddress?.latitude ?? ""),
+                  deliveryLongitude: String(activeDelivery.deliveryAddress?.longitude ?? ""),
+                },
+              } as any)}
+            >
+              <Text style={styles.primaryButtonText}>
+                {activeDelivery.status === "ASSIGNED" ? "NAVIGATE TO RESTAURANT" : "NAVIGATE TO CUSTOMER"}
+              </Text>
+            </TouchableOpacity>
 
             {renderActionButton()}
           </View>

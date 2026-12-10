@@ -42,6 +42,12 @@
           "cameraPermission": false,
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow GrubnBite to use your location while navigating to a delivery."
+        }
       ]
     ],
     "experiments": {
