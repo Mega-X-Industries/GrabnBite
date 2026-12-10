@@ -76,11 +76,51 @@ function createDeliveryMapHtml(
       center: [${pickup.longitude}, ${pickup.latitude}],
       zoom: 12
     });
+    // Temporary diagnostics: expose the map instance and trace MapLibre's
+    // style, source, tile, and rendering lifecycle from the parent console.
+    window.__deliveryMap = map;
+    console.info("[DeliveryMap] initialized", {
+      center: [${pickup.longitude}, ${pickup.latitude}],
+      pickup: [${pickup.longitude}, ${pickup.latitude}],
+      dropoff: [${dropoff.longitude}, ${dropoff.latitude}]
+    });
+    map.on("style.load", () => {
+      console.info("[DeliveryMap] style.load", {
+        styleLoaded: map.isStyleLoaded(),
+        sources: Object.keys(map.getStyle().sources || {})
+      });
+    });
+    map.on("sourcedata", (event) => {
+      if (event.sourceId === "openmaptiles" || event.sourceId === "ne2_shaded") {
+        console.info("[DeliveryMap] sourcedata", {
+          sourceId: event.sourceId,
+          sourceDataType: event.sourceDataType,
+          isSourceLoaded: event.isSourceLoaded,
+          tile: event.tile ? {
+            tileID: event.tile.tileID,
+            state: event.tile.state
+          } : null
+        });
+      }
+    });
+    map.on("idle", () => {
+      console.info("[DeliveryMap] idle", {
+        styleLoaded: map.isStyleLoaded(),
+        tilesLoaded: map.areTilesLoaded(),
+        zoom: map.getZoom(),
+        center: map.getCenter().toArray(),
+        sourceCacheIds: Object.keys(map.style.sourceCaches || {})
+      });
+    });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     map.on("error", (event) => {
-      console.error("Delivery map resource error:", event.error || event);
+      console.error("[DeliveryMap] error:", event.error || event);
     });
     map.on("load", () => {
+      console.info("[DeliveryMap] load", {
+        styleLoaded: map.isStyleLoaded(),
+        tilesLoaded: map.areTilesLoaded()
+      });
       ${markerScript}
       map.addSource("delivery-route", {
         type: "geojson",
