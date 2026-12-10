@@ -82,7 +82,9 @@ function matchesRequestedArea(locationTerms: string[], feature: PhotonFeature): 
     matchesLocationTerm(requestedCity, feature);
 
   const requestedSuburbs = locationTerms.slice(0, -1);
-  const knownSuburbFields = [p.suburb, p.neighbourhood].filter(Boolean);
+  const knownSuburbFields = [p.suburb, p.neighbourhood].filter(
+    (value): value is string => typeof value === "string" && value.length > 0
+  );
   const suburbMatches = requestedSuburbs.every((term) => {
     const wanted = normalize(term);
     if (
