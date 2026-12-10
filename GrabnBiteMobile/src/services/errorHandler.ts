@@ -39,9 +39,10 @@ function getSafeServerMessage(error: ErrorWithDetails): string | null {
   if (validationMessages.length) return validationMessages.join("\\n");
 
   if (data && typeof data === "object") {
-    const detail = typeof data.detail === "string" ? data.detail.trim() : "";
-    const message = typeof data.message === "string" ? data.message.trim() : "";
-    const title = typeof data.title === "string" ? data.title.trim() : "";
+    const responseData = data as Record<string, unknown>;
+    const detail = typeof responseData.detail === "string" ? responseData.detail.trim() : "";
+    const message = typeof responseData.message === "string" ? responseData.message.trim() : "";
+    const title = typeof responseData.title === "string" ? responseData.title.trim() : "";
     // ProblemDetails.detail is intended for clients. Prefer it to the generic title.
     const candidate = detail || message || title;
     if (candidate && !candidate.toLowerCase().includes("exception")) return candidate;
