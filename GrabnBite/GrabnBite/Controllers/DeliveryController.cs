@@ -250,7 +250,9 @@ namespace GrabnBite.Controllers
                 {
                     restaurantId = delivery.Order.RestaurantId,
                     name = delivery.Order.Restaurant.Name,
-                    address = delivery.Order.Restaurant.Address
+                    address = delivery.Order.Restaurant.Address,
+                    latitude = delivery.Order.Restaurant.Latitude,
+                    longitude = delivery.Order.Restaurant.Longitude
                 },
 
                 totalAmount = delivery.Order.TotalAmount,
