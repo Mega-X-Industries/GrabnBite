@@ -1,8 +1,10 @@
 ﻿using GrabnBite.Data;
 using GrabnBite.DTOs.Delivery;
+using GrabnBite.Hubs;
 using GrabnBite.Models.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 
@@ -13,10 +15,14 @@ namespace GrabnBite.Controllers
     public class DeliveryController : ControllerBase
     {
         private readonly AppDbContext _context;
+        private readonly IHubContext<TrackingHub> _trackingHub;
 
-    public DeliveryController(AppDbContext context)
+        public DeliveryController(
+            AppDbContext context,
+            IHubContext<TrackingHub> trackingHub)
         {
             _context = context;
+            _trackingHub = trackingHub;
         }
 
         private int? GetCurrentUserId()
@@ -574,6 +580,17 @@ namespace GrabnBite.Controllers
             delivery.DriverLongitude = dto.Longitude;
 
             await _context.SaveChangesAsync();
+
+            await _trackingHub.Clients
+                .Group($"order-{delivery.OrderId}")
+                .SendAsync("DriverLocationUpdated", new
+                {
+                    deliveryId = delivery.DeliveryId,
+                    orderId = delivery.OrderId,
+                    latitude = dto.Latitude,
+                    longitude = dto.Longitude,
+                    updatedAt = DateTime.UtcNow
+                });
 
             return Ok(new
             {
